@@ -53,6 +53,7 @@ export function CheckoutView() {
   const [form, setForm] = useState<Form | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [method, setMethod] = useState<PaymentMethodCode>('card_transfer');
+  const picked = useRef(false);
   const [preview, setPreview] = useState<OrderPreview | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [promoInput, setPromoInput] = useState('');
@@ -80,13 +81,15 @@ export function CheckoutView() {
       setAddresses(a);
       setShop(s);
       const primary = a.find((x) => x.is_primary) ?? a[0];
+      // A-44: the last order's address fills the form only for a customer without saved addresses
+      const last = primary ? null : d;
       setForm({
         name: d?.recipient_name ?? [user.first_name, user.last_name].filter(Boolean).join(' '),
         phone: d?.recipient_phone ? prettyPhone(d.recipient_phone) : user.phone ? prettyPhone(user.phone) : '',
         addressId: primary ? primary.id : 'new',
-        region_id: d?.region_id ?? '',
-        city_id: d?.city_id ?? '',
-        street: d?.address_text ?? '',
+        region_id: last?.region_id ?? '',
+        city_id: last?.city_id ?? '',
+        street: last?.address_text ?? '',
         details: EMPTY_DETAILS,
         comment: '',
         saveAddress: true,
@@ -127,6 +130,8 @@ export function CheckoutView() {
   useEffect(() => {
     if (method === 'cod' && opts && !opts.cod) setMethod('card_transfer');
     if (method === 'payme' && opts && !opts.payme) setMethod('card_transfer');
+    // A-45: Payme confirms the payment at once — the default while the customer has not chosen
+    if (!picked.current && opts?.payme && method === 'card_transfer') setMethod('payme');
   }, [method, opts]);
 
   if (!user || !form || !regions) {
@@ -355,7 +360,7 @@ export function CheckoutView() {
           <div className="choice-list">
             {methods.map(({ code, icon: Icon, title, desc, enabled }) => (
               <label key={code} className={`choice pay${method === code ? ' is-on' : ''}${enabled ? '' : ' is-off'}`}>
-                <input type="radio" name="pay" disabled={!enabled} checked={method === code} onChange={() => setMethod(code)} />
+                <input type="radio" name="pay" disabled={!enabled} checked={method === code} onChange={() => { picked.current = true; setMethod(code); }} />
                 <Icon size={22} strokeWidth={1.8} />
                 <span>
                   <b>{title}</b>
@@ -460,6 +465,13 @@ export function CheckoutView() {
           <button type="submit" className="btn btn-lg btn-block" disabled={blocked}>
             {placing ? t('common.loading') : t('checkout.confirm', { sum: p ? money(p.totals.total_uzs, lang) : '…' })}
           </button>
+          <p className="consent">
+            {t('checkout.agreeBefore')}
+            <a href="/legal/offer" target="_blank" rel="noopener" className="link">{t('checkout.agreeOffer')}</a>
+            {t('checkout.agreeAnd')}
+            <a href="/legal/privacy" target="_blank" rel="noopener" className="link">{t('checkout.agreePrivacy')}</a>
+            {t('checkout.agreeAfter')}
+          </p>
           <div className="shared-note">
             <Send size={16} strokeWidth={1.8} />
             <span>{t('checkout.shared')}</span>

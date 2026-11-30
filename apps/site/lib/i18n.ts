@@ -15,6 +15,7 @@ const ru = {
   'nav.account': 'Кабинет',
   'nav.login': 'Войти',
   'nav.home': 'Главная',
+  'nav.homeShort': 'Главная',
   'nav.menu': 'Меню',
   'header.search': 'Поиск витаминов, брендов, веществ',
   'header.doctor': 'Выбор врача',
@@ -80,7 +81,7 @@ const ru = {
   'tile.out': 'Нет в наличии',
   'tile.notify': 'Сообщить',
   'tile.perDay': '{sum} в день',
-  'tile.days': 'на {n} дн.',
+  'tile.days': 'на {n} {w}',
   'tile.usa': 'Из США',
   'tile.reviews': '{n} отз.',
 
@@ -184,6 +185,7 @@ const ru = {
   'footer.pay': 'Оплата',
 
   'ai.title': 'VITALO AI',
+  'ai.metaTitle': 'VITALO AI — подбор витаминов по цели',
   'ai.lead': 'Подбор витаминов под вашу цель и проверка совместимости — на основе каталога VITALO и правил врача.',
   'ai.goals': 'С какой целью подбираем?',
   'ai.soon': 'Чат VITALO AI на сайте появится на следующем этапе. Пока он работает в Telegram — с той же историей и корзиной.',
@@ -222,6 +224,11 @@ const ru = {
   'checkout.bonus': 'Списать бонусы: {sum}',
   'checkout.cashback': 'Вернётся бонусами: +{sum}',
   'checkout.shared': 'Заказ появится в «Мои заказы» и в Telegram, статусы придут сообщением в боте.',
+  'checkout.agreeBefore': 'Нажимая кнопку, вы соглашаетесь с ',
+  'checkout.agreeOffer': 'публичной офертой',
+  'checkout.agreeAnd': ' и ',
+  'checkout.agreePrivacy': 'политикой конфиденциальности',
+  'checkout.agreeAfter': '.',
   'checkout.deliveryFree': 'бесплатно',
   'checkout.bonusLine': 'Бонусы',
   'checkout.promoLine': 'Промокод {code}',
@@ -522,6 +529,7 @@ const uz: Record<Key, string> = {
   'nav.account': 'Kabinet',
   'nav.login': 'Kirish',
   'nav.home': 'Bosh sahifa',
+  'nav.homeShort': 'Bosh',
   'nav.menu': 'Menyu',
   'header.search': 'Vitamin, brend, modda qidirish',
   'header.doctor': 'Shifokor tanlovi',
@@ -691,6 +699,7 @@ const uz: Record<Key, string> = {
   'footer.pay': 'To‘lov',
 
   'ai.title': 'VITALO AI',
+  'ai.metaTitle': 'VITALO AI — maqsad boʻyicha vitamin tanlash',
   'ai.lead': 'Maqsadingizga mos vitamin tanlash va moslikni tekshirish — VITALO katalogi va shifokor qoidalari asosida.',
   'ai.goals': 'Qaysi maqsadda tanlaymiz?',
   'ai.soon': 'Saytdagi VITALO AI chati keyingi bosqichda chiqadi. Hozircha u Telegramda ishlaydi — o‘sha tarix va savat bilan.',
@@ -729,6 +738,11 @@ const uz: Record<Key, string> = {
   'checkout.bonus': 'Bonuslarni ishlatish: {sum}',
   'checkout.cashback': 'Bonus bo‘lib qaytadi: +{sum}',
   'checkout.shared': 'Buyurtma «Buyurtmalarim»da va Telegramda paydo bo‘ladi, holati botga xabar bo‘lib keladi.',
+  'checkout.agreeBefore': 'Tugmani bosib, siz ',
+  'checkout.agreeOffer': 'ommaviy oferta',
+  'checkout.agreeAnd': ' va ',
+  'checkout.agreePrivacy': 'maxfiylik siyosati',
+  'checkout.agreeAfter': ' shartlariga rozilik bildirasiz.',
   'checkout.deliveryFree': 'bepul',
   'checkout.bonusLine': 'Bonuslar',
   'checkout.promoLine': 'Promokod {code}',
@@ -1029,11 +1043,20 @@ export const errorText = (lang: Lang, code?: string) => {
 export const LANG_COOKIE = 'vitalo_lang';
 export const isLang = (v: unknown): v is Lang => v === 'ru' || v === 'uz';
 
+const ruPlural = (n: number, one: string, few: string, many: string): string => {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+};
+
 /** «1 товар», «3 товара», «12 товаров»; in Uzbek the noun does not change: «12 ta mahsulot». */
 export function productsCount(lang: Lang, n: number): string {
   if (lang === 'uz') return `${n} ta mahsulot`;
-  const m10 = n % 10;
-  const m100 = n % 100;
-  const w = m10 === 1 && m100 !== 11 ? 'товар' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'товара' : 'товаров';
-  return `${n} ${w}`;
+  return `${n} ${ruPlural(n, 'товар', 'товара', 'товаров')}`;
+}
+
+/** Course length on a tile (A-32): «на 30 дней», «на 41 день», «на 2 дня»; Uzbek «30 kunga». */
+export function courseDays(lang: Lang, n: number): string {
+  if (lang === 'uz') return t('uz', 'tile.days', { n });
+  return t('ru', 'tile.days', { n, w: ruPlural(n, 'день', 'дня', 'дней') });
 }

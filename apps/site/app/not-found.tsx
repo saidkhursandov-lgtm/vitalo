@@ -1,7 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { getLang } from '@/lib/lang';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t(await getLang(), 'notFound.title'), robots: { index: false } };
+}
 
 export default async function NotFound() {
   const lang = await getLang();

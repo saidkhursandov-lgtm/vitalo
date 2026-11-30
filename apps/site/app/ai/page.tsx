@@ -10,7 +10,7 @@ import { ProductTile } from '@/components/ProductTile';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
-  return { title: t(lang, 'ai.title'), description: t(lang, 'ai.lead'), alternates: { canonical: '/ai' } };
+  return { title: { absolute: t(lang, 'ai.metaTitle') }, description: t(lang, 'ai.lead'), alternates: { canonical: '/ai' } };
 }
 
 /**

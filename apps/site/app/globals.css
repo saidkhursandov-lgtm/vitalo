@@ -728,3 +728,43 @@ p { margin: 0; }
 .markdown p { margin: 0 0 12px; }
 .markdown h3 { font-size: 17px; margin: 20px 0 8px; color: var(--primary-text); }
 .markdown ul, .markdown ol { margin: 0 0 12px; padding-left: 22px; }
+
+/* S2.1 (A-08): the mega menu link colour must not win over the button colours in its footer */
+.mega .mega-foot a.btn { justify-content: center; padding: 0 18px; }
+.mega .mega-foot a.btn:not(.btn-secondary) { color: var(--on-primary); }
+.mega .mega-foot a.btn:not(.btn-secondary):hover { background: var(--primary-press); color: var(--on-primary); }
+
+/* S2.1: nothing wider than the phone screen (audit A-03, A-04) */
+@media (max-width: 1023px) { .product-layout { grid-template-columns: minmax(0, 1fr); } }
+.facts { grid-template-columns: max-content minmax(0, 1fr); }
+.facts dd { overflow-wrap: anywhere; }
+.need > :not(.need-ic) { min-width: 0; }
+.need b, .need span { overflow-wrap: break-word; hyphens: auto; }
+/* A-02: on phones the cart line is narrower and «Удалить» is a 44 px icon */
+@media (max-width: 479px) {
+  .cart-line { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px 12px; }
+  .cart-line .ph { width: 64px; height: 64px; }
+  .cart-line .sum { grid-column: 2 / 4; text-align: left; }
+  .cart-line .rm { min-width: 44px; min-height: 44px; padding: 0; }
+  .cart-line .rm span { display: none; }
+}
+/* A-05 and the rest of the 320 px check: login card, brand sort, buy buttons, Telegram block */
+@media (max-width: 899px) { .auth { grid-template-columns: minmax(0, 1fr); } }
+.section-head { flex-wrap: wrap; }
+.section-head .select { max-width: 100%; }
+.buy-row { flex-wrap: wrap; }
+.buy-row .btn { flex: 1 1 140px; min-width: 0; }
+.mobile-buy .btn { min-width: 0; padding: 0 14px; }
+.tg-block .btn { max-width: 100%; }
+@media (max-width: 479px) { .auth-card { padding: 20px; } }
+/* the narrowest phones: a long button label wraps instead of pushing the page wider */
+@media (max-width: 374px) { .btn { white-space: normal; text-align: center; } }
+/* checkout and order on 320 px (A-43, A-50): grid columns may shrink, long order numbers may wrap */
+.promo-row .input { min-width: 0; flex: 1 1 auto; }
+.choice > span, .choice > div { min-width: 0; overflow-wrap: anywhere; }
+.page-title { overflow-wrap: anywhere; }
+@media (max-width: 479px) { .page-title { font-size: 22px; } }
+@media (max-width: 1023px) { .cart-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1023px) { .checkout-layout, .order-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1023px) { .account-layout { grid-template-columns: minmax(0, 1fr); } }
+.consent { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); text-align: center; }

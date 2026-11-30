@@ -10,7 +10,7 @@ export function BottomNav() {
   const path = usePathname();
   const on = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
   const items = [
-    { href: '/', icon: Home, label: t('nav.home'), match: '/', badge: 0 },
+    { href: '/', icon: Home, label: t('nav.homeShort'), match: '/', badge: 0 },
     { href: '/catalog', icon: LayoutGrid, label: t('nav.catalog'), match: '/catalog', badge: 0 },
     { href: '/ai', icon: Sparkles, label: 'VITALO AI', match: '/ai', badge: 0 },
     { href: '/cart', icon: ShoppingBag, label: t('nav.cart'), match: '/cart', badge: cartCount },

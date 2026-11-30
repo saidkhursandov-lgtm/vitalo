@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { t } from '@/lib/i18n';
+import { courseDays } from '@/lib/i18n';
 import { money } from '@/lib/format';
 import type { Lang, ShopBundle } from '@/lib/types';
 
@@ -16,7 +16,7 @@ export function SetCard({ b, lang }: { b: ShopBundle; lang: Lang }) {
       </div>
       <div>
         <span className="tag">
-          −{b.discount_pct}%{b.days ? ` · ${t(lang, 'tile.days', { n: b.days })}` : ''}
+          −{b.discount_pct}%{b.days ? ` · ${courseDays(lang, b.days)}` : ''}
         </span>
       </div>
       <h3>{title}</h3>

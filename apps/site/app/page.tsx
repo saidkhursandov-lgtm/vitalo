@@ -11,6 +11,9 @@ import { SetCard } from '@/components/SetCard';
 
 export const revalidate = 60;
 
+/** S2.1 (A-18): the home page has its canonical address too */
+export const metadata = { alternates: { canonical: '/' } };
+
 function Rail({ title, href, lang, items }: { title: string; href: string; lang: Lang; items: ProductListItem[] }) {
   if (!items.length) return null;
   return (

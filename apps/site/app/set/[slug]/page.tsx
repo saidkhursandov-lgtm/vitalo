@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight, Stethoscope } from 'lucide-react';
 import { catalog, NotFound } from '@/lib/server-api';
-import { t } from '@/lib/i18n';
+import { courseDays, t } from '@/lib/i18n';
 import { getLang } from '@/lib/lang';
 import { money } from '@/lib/format';
 import { ProductTile } from '@/components/ProductTile';
@@ -44,7 +44,7 @@ export default async function SetPage({ params }: Props) {
         <div className="product-layout" style={{ gridTemplateColumns: undefined }}>
           <div>
             <span className="tag">
-              −{b.discount_pct}%{b.days ? ` · ${t(lang, 'tile.days', { n: b.days })}` : ''}
+              −{b.discount_pct}%{b.days ? ` · ${courseDays(lang, b.days)}` : ''}
             </span>
             <h1 className="page-title">{title}</h1>
             {text ? (

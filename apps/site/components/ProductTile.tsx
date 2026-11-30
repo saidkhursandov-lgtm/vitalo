@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Check, Heart, Plus, Star } from 'lucide-react';
 import type { ProductListItem } from '@/lib/types';
 import { discountPercent, money, productPath, shortNameOf, textOf, tileLine } from '@/lib/format';
+import { courseDays } from '@/lib/i18n';
 import { useSession } from './Session';
 
 export function ProductTile({ p }: { p: ProductListItem }) {
@@ -67,7 +68,7 @@ export function ProductTile({ p }: { p: ProductListItem }) {
         <Link href={href} className="tile-name">
           {name}
         </Link>
-        {form || line ? <div className="tile-meta">{[form, line ? t('tile.days', { n: line.days }) : null].filter(Boolean).join(' · ')}</div> : null}
+        {form || line ? <div className="tile-meta">{[form, line ? courseDays(lang, line.days) : null].filter(Boolean).join(' · ')}</div> : null}
         <div className="tile-foot">
           <div className="price">
             {off && oldPrice ? <span className="price-old">{money(oldPrice, lang)}</span> : null}

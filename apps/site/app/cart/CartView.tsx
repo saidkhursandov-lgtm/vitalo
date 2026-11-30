@@ -157,8 +157,8 @@ export function CartView() {
                   <Plus size={16} />
                 </button>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" disabled={busy === l.id} onClick={() => void setQty(l.id, 0)}>
-                <Trash2 size={16} strokeWidth={1.8} /> {t('cart.remove')}
+              <button type="button" className="btn btn-ghost btn-sm rm" aria-label={t('cart.remove')} disabled={busy === l.id} onClick={() => void setQty(l.id, 0)}>
+                <Trash2 size={16} strokeWidth={1.8} /> <span>{t('cart.remove')}</span>
               </button>
             </div>
           </div>

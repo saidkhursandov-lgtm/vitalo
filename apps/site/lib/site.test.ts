@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorText, productsCount, t } from './i18n';
+import { courseDays, errorText, productsCount, t } from './i18n';
 import { addToGuestCart, setGuestQty } from './client';
 import { qs } from './server-api';
 import { formatUzPhone, safeNext } from '../app/login/LoginForm';
@@ -18,6 +18,10 @@ describe('texts', () => {
     expect(productsCount('ru', 22)).toBe('22 товара');
     expect(productsCount('ru', 25)).toBe('25 товаров');
     expect(productsCount('uz', 7)).toBe('7 ta mahsulot');
+    expect(courseDays('ru', 30)).toBe('на 30 дней');
+    expect(courseDays('ru', 41)).toBe('на 41 день');
+    expect(courseDays('ru', 2)).toBe('на 2 дня');
+    expect(courseDays('uz', 30)).toBe('30 kunga');
   });
 
   it('fills parameters and falls back to a general error', () => {

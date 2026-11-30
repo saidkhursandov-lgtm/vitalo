@@ -20,6 +20,9 @@ export const HOME_STRIP = 10;
 /** pg_trgm word_similarity threshold for the `<%` operator: lower = more typo-tolerant, noisier. */
 const SEARCH_SIMILARITY = 0.45;
 
+/** «Под заказ»: no stock on the Tashkent shelf, but an active supplier delivers it (from the USA or locally). */
+const UNDER_ORDER: Prisma.productsWhereInput = { on_zero_supplier: { status: 'active', kind: { in: ['local', 'foreign'] } } };
+
 const ORDER_BY: Record<ProductSort, Prisma.productsOrderByWithRelationInput[]> = {
   [ProductSort.popular]: [{ popularity_30d: 'desc' }, { created_at: 'desc' }, { id: 'asc' }],
   [ProductSort.price_asc]: [{ price_uzs: 'asc' }, { id: 'asc' }],
@@ -220,9 +223,12 @@ export class CatalogService {
 
   async listProducts(q: ListProductsQuery): Promise<Page<ProductListItem>> {
     const { where, inStock } = await this.filterWhere(q);
-    // Out-of-stock products always go after in-stock ones (any sort): the list is two segments glued together.
-    const whereIn: Prisma.productsWhereInput = { AND: [where, inStock] };
-    const whereOut: Prisma.productsWhereInput = q.in_stock ? { id: { in: [] } } : { AND: [where, { NOT: inStock }] };
+    // Products that cannot be bought now always go after the rest (any sort): the list is two segments glued together.
+    // S2.1 (audit A-06): «под заказ» (from the USA / a supplier) can be bought, so it is sorted together with the shelf;
+    // the «В наличии» filter still means the Tashkent shelf only.
+    const available: Prisma.productsWhereInput = q.in_stock ? inStock : { OR: [inStock, UNDER_ORDER] };
+    const whereIn: Prisma.productsWhereInput = { AND: [where, available] };
+    const whereOut: Prisma.productsWhereInput = q.in_stock ? { id: { in: [] } } : { AND: [where, { NOT: available }] };
 
     const [totalIn, totalOut] = await this.prisma.$transaction([
       this.prisma.products.count({ where: whereIn }),
@@ -257,7 +263,7 @@ export class CatalogService {
     const { where, inStock } = await this.filterWhere({} as ListProductsQuery);
     const popularRows = await this.prisma.products.findMany({ where: { AND: [where, inStock] }, orderBy: ORDER_BY[ProductSort.popular], take: HOME_STRIP, include: listInclude });
     const shown = new Set(popularRows.map((p) => p.id));
-    const underOrder: Prisma.productsWhereInput = { on_zero_supplier: { status: 'active', kind: { in: ['local', 'foreign'] } } };
+    const underOrder = UNDER_ORDER;
     const freshRows = (
       await this.prisma.products.findMany({
         where: { AND: [where, { id: { notIn: [...shown] } }, { OR: [inStock, underOrder] }] },

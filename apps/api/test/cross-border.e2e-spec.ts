@@ -5,7 +5,7 @@ import { tashkentDateString } from '../src/common/tashkent';
 import { StockService } from '../src/inventory/stock.service';
 import { CrossBorderService } from '../src/orders/cross-border.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { archiveTestProducts, bearer, createTestApp, createTestProduct, loginCustomer, loginStaff, seededAddresses } from './helpers';
+import { archiveTestProducts, bearer, createTestApp, createTestProduct, loginCustomer, loginStaff, seededAddresses, TEST_BRAND } from './helpers';
 
 const STAFF_TG = { admin: 222_222_221, manager: 222_222_222, warehouse: 222_222_223 } as const;
 type Role = keyof typeof STAFF_TG;
@@ -107,6 +107,28 @@ describe('D-60/D-61: «под заказ» (iHerb из США, a local supplier)
     expect((await http().get(`/api/catalog/products/${p.id}`).expect(200)).body.cross_border).toBe(true);
   });
 
+  it('S2.1 (A-06): the price sort puts «под заказ» among the products on the shelf; only the unavailable go last', async () => {
+    const shelf = await createTestProduct(prisma, { price: 1_000, stock: 5, name: `Полка ` });
+    const usaP = await usa({ price: 9_999_000 });
+    const off = await usa({ eligible: false, price: 9_998_000 });
+    const ids = async (sort: string) => {
+      const all: string[] = [];
+      for (let page = 1; ; page++) {
+        const b = (await http().get(`/api/catalog/products?brand=${encodeURIComponent(TEST_BRAND)}&sort=${sort}&page=${page}`).expect(200)).body;
+        all.push(...b.items.map((i: { id: string }) => i.id));
+        if (all.length >= b.total || !b.items.length) return all;
+      }
+    };
+    const desc = await ids('price_desc');
+    expect(desc.indexOf(usaP.id)).toBeLessThan(desc.indexOf(shelf.id));
+    expect(desc.indexOf(off.id)).toBeGreaterThan(desc.indexOf(shelf.id));
+    const asc = await ids('price_asc');
+    expect(asc.indexOf(shelf.id)).toBeLessThan(asc.indexOf(usaP.id));
+    // «В наличии» still means the Tashkent shelf
+    const inStock = (await http().get(`/api/catalog/products?brand=${encodeURIComponent(TEST_BRAND)}&in_stock=true`).expect(200)).body.items.map((i: { id: string }) => i.id);
+    expect(inStock).not.toContain(usaP.id);
+  });
+
   it('a new product: VTL-H… → iHerb «под заказ», VTL-GH… → iHerb + Glorious, OZN-… → Ozon; the card changes it', async () => {
     const n = String(Date.now()).slice(-7);
     const brand = (await as('admin').post('/staff/dictionaries/brands', { name_ru: `E2E Поставщики ${n}` }).expect(201)).body;
@@ -137,6 +159,8 @@ describe('D-60/D-61: «под заказ» (iHerb из США, a local supplier)
     expect((await as('admin').get(`/staff/products?q=${n}&supplier_id=none`).expect(200)).body.items.map((i: { sku: string }) => i.sku)).toEqual([`VTL-HAIR${n}`]);
     const brands = (await as('admin').get(`/staff/dictionaries/brands?supplier_id=${sup.local.id}`).expect(200)).body;
     expect(brands.find((b: { id: string }) => b.id === brand.id)?.products).toBe(1); // only VTL-GH… is bought from Glorious
+    // these products are not of TEST_BRAND: archive them here, or the catalogue tests would see them on sale
+    await prisma.products.updateMany({ where: { brand: brand.name_ru }, data: { status: 'archived' } });
   });
 
   it('local supplier «под заказ»: 1–2 days, payment on delivery allowed, short stages, no «отправлена»; one supplier per delivery', async () => {
