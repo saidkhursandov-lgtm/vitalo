@@ -110,6 +110,9 @@ describe('/start and the main menu', () => {
     expect(welcome.text).toContain('Здравствуйте, Ali!');
     expect(keyboardTexts(welcome)).toEqual(['🛍 Магазин', '📦 Мои заказы', '🔥 Акции', '👤 Мой профиль', '💬 Поддержка', 'ℹ️ О VITALO']);
     expect(inlineUrl(shop)).toBe(`${MINI}/`);
+    // «Довести до заказа»: three steps to the first order right after «Старт»
+    expect(shop.text).toContain('Как заказать');
+    expect(shop.text).toContain('«В корзину»');
   });
 
   it('speaks Uzbek to Uzbek Telegram users', async () => {

@@ -131,11 +131,11 @@ export function createBot({ token, api, urls, botInfo, download }: BotDeps): Bot
       const touch = ctx.from && api.adTouch ? await api.adTouch(ctx.from.id, ad).catch(() => null) : null;
       await ctx.reply(t(lang, 'welcome', { name: ctx.from?.first_name ?? '' }), { reply_markup: menu(lang) });
       if (touch?.product) return replyWithShop(ctx, lang, t(lang, 'adProduct'), 'openProduct', `/product/${encodeURIComponent(touch.product)}`, adStartParam(ad));
-      return replyWithShop(ctx, lang, t(lang, 'openShopHint'), 'openShop', '/', adStartParam(ad));
+      return replyWithShop(ctx, lang, t(lang, 'howToOrder'), 'openShop', '/', adStartParam(ad));
     }
     const ref = REFERRAL_RE.test(payload) ? payload : undefined;
     await ctx.reply(t(lang, 'welcome', { name: ctx.from?.first_name ?? '' }), { reply_markup: menu(lang) });
-    await replyWithShop(ctx, lang, t(lang, 'openShopHint'), 'openShop', '/', ref);
+    await replyWithShop(ctx, lang, t(lang, 'howToOrder'), 'openShop', '/', ref);
   });
 
   const showShop = async (ctx: Context) => {

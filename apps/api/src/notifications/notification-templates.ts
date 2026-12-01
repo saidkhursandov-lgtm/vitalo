@@ -54,6 +54,7 @@ export type TemplateName =
   | 'bonus.expiring'
   | 'review.ask'
   | 'course.ending'
+  | 'cart.reminder'
   | 'review.published'
   | 'review.rejected'
   | 'return.received'
@@ -558,6 +559,13 @@ Hisobda: ${formatUzs(p.balance_uzs ?? 0)} so‘m.`,
       `Как вам ${p.product ?? 'заказ'}? Расскажите другим покупателям — оставьте отзыв о заказе №${p.order_number}.${p.bonus_uzs ? ` За опубликованный отзыв начислим до ${formatUzs(p.bonus_uzs)} бонусных сум.` : ''}`,
     uz: (p: TemplatePayload) =>
       `${p.product ?? 'Buyurtma'} sizga yoqdimi? Boshqa xaridorlarga aytib bering — №${p.order_number} buyurtma haqida sharh qoldiring.${p.bonus_uzs ? ` Chop etilgan sharh uchun ${formatUzs(p.bonus_uzs)} so‘mgacha bonus beramiz.` : ''}`,
+  },
+  // «Довести до заказа»: things left in the cart, no order (once a week at most, in the daytime)
+  'cart.reminder': {
+    ru: (p: TemplatePayload) =>
+      `В вашей корзине VITALO остались товары: ${p.product ?? ''}. Корзина сохранена — оформить заказ можно в пару нажатий. Если есть вопрос по товару, доставке или оплате, напишите нам.`,
+    uz: (p: TemplatePayload) =>
+      `VITALO savatingizda mahsulotlar qoldi: ${p.product ?? ''}. Savat saqlangan — buyurtmani bir necha bosishda rasmiylashtirish mumkin. Mahsulot, yetkazib berish yoki to‘lov bo‘yicha savolingiz bo‘lsa, bizga yozing.`,
   },
   // 4.2: the course of a delivered jar ends in a few days (once per order line; «Не напоминать» switches it off)
   'course.ending': {
