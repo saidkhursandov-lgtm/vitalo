@@ -27,7 +27,7 @@ describe('staff permissions', () => {
   });
 
   it('marketer: dashboard without revenue; product texts and photos, storefront (D-53); promo codes (3.3)', () => {
-    expect(permissionsOf('marketer')).toEqual(['dashboard.view', 'products.view', 'products.content', 'marketing.content', 'yandex.price.view', 'promo.view', 'promo.manage', 'promo.send']);
+    expect(permissionsOf('marketer')).toEqual(['dashboard.view', 'products.view', 'products.content', 'marketing.content', 'ads.manage', 'yandex.price.view', 'promo.view', 'promo.manage', 'promo.send']);
   });
 
   it('stage 1: Yandex price seen by admin, manager, marketer (not warehouse); synced by admin and manager', () => {

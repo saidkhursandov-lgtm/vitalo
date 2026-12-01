@@ -40,6 +40,7 @@ describe('Staff roles: the server enforces permissions (e2e)', () => {
    */
   const MATRIX: { label: string; method: 'get' | 'post' | 'patch' | 'put' | 'delete'; path: () => string; body?: object; allowed: Role[] }[] = [
     { label: 'see the dashboard', method: 'get', path: () => '/api/staff/dashboard', allowed: ['admin', 'manager', 'marketer'] },
+    { label: 'see the ads report (#180)', method: 'get', path: () => '/api/staff/ads', allowed: ['admin', 'manager', 'marketer'] },
     { label: 'list orders', method: 'get', path: () => '/api/staff/orders', allowed: ['admin', 'manager', 'warehouse'] },
     { label: 'open an order', method: 'get', path: () => `/api/staff/orders/${MISSING}`, allowed: ['admin', 'manager', 'warehouse'] },
     { label: 'confirm a bank transfer', method: 'post', path: () => `/api/staff/orders/${orderId}/confirm-payment`, body: { comment: 42 }, allowed: ['admin', 'manager'] },
@@ -211,7 +212,7 @@ describe('Staff roles: the server enforces permissions (e2e)', () => {
 
   it('GET /staff/auth/me lists exactly the permissions of the role', async () => {
     const me = async (r: Role) => (await request(app.getHttpServer()).get('/api/staff/auth/me').set(bearer(tokens[r])).expect(200)).body;
-    expect((await me('marketer')).permissions).toEqual(['dashboard.view', 'products.view', 'products.content', 'marketing.content', 'yandex.price.view', 'promo.view', 'promo.manage', 'promo.send']);
+    expect((await me('marketer')).permissions).toEqual(['dashboard.view', 'products.view', 'products.content', 'marketing.content', 'ads.manage', 'yandex.price.view', 'promo.view', 'promo.manage', 'promo.send']);
     expect((await me('warehouse')).permissions).toEqual(['orders.view', 'orders.fulfil', 'products.view', 'inventory.view', 'inventory.edit', 'cross_border.view', 'receiving.perform', 'units.view', 'orders.waybill', 'orders.units', 'yandex.orders.view', 'yandex.orders', 'units.missing', 'units.return_decision']);
     expect((await me('admin')).permissions).toEqual(expect.arrayContaining(['audit.view', 'costs.view', 'dashboard.revenue']));
     expect((await me('manager')).permissions).toContain('dashboard.revenue');

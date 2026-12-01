@@ -19,6 +19,7 @@ export type Permission =
   | 'products.edit'
   | 'products.content'
   | 'marketing.content'
+  | 'ads.manage'
   | 'inventory.view'
   | 'inventory.edit'
   | 'customers.view'

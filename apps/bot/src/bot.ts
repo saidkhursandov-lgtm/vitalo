@@ -6,6 +6,7 @@ import { installCompat } from './compat';
 import { installStaffLogin } from './staff-login';
 import { installCourse } from './course';
 import { SITE_LINK_RE, siteLoginHandler } from './site-login';
+import { adStartParam, parseAdLink } from './ad-link';
 import { bothLangs, langFromTelegram, money, t, type Lang, type TextKey } from './texts';
 
 /** Used when the API has no contact saved (the admin edits it in Настройки). */
@@ -123,6 +124,14 @@ export function createBot({ token, api, urls, botInfo, download }: BotDeps): Bot
       if (payload === 'cart') return replyWithShop(ctx, lang, t(lang, 'siteCart'), 'openCart', '/cart');
       if (site[2]) return replyWithShop(ctx, lang, t(lang, 'siteOrder'), 'openOrder', `/orders/${site[2]}`);
       return replyWithShop(ctx, lang, t(lang, 'siteProduct'), 'openProduct', `/product/${site[1]}`);
+    }
+    // #180: a link from an ad — remember the ad (never blocks the answer), then its product or the shop
+    const ad = parseAdLink(payload);
+    if (ad) {
+      const touch = ctx.from && api.adTouch ? await api.adTouch(ctx.from.id, ad).catch(() => null) : null;
+      await ctx.reply(t(lang, 'welcome', { name: ctx.from?.first_name ?? '' }), { reply_markup: menu(lang) });
+      if (touch?.product) return replyWithShop(ctx, lang, t(lang, 'adProduct'), 'openProduct', `/product/${encodeURIComponent(touch.product)}`, adStartParam(ad));
+      return replyWithShop(ctx, lang, t(lang, 'openShopHint'), 'openShop', '/', adStartParam(ad));
     }
     const ref = REFERRAL_RE.test(payload) ? payload : undefined;
     await ctx.reply(t(lang, 'welcome', { name: ctx.from?.first_name ?? '' }), { reply_markup: menu(lang) });

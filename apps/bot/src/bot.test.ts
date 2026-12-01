@@ -15,9 +15,10 @@ interface Call {
 }
 
 /** A bot wired to a fake Telegram (records outgoing calls) and a fake VITALO API. */
-function setup(opts: { user?: Partial<UserSummary> | 'down'; staff?: StaffInfo; info?: Partial<ShopInfo>; miniApp?: string | null } = {}) {
+function setup(opts: { user?: Partial<UserSummary> | 'down'; staff?: StaffInfo; info?: Partial<ShopInfo>; miniApp?: string | null; adProduct?: string } = {}) {
   const calls: Call[] = [];
   const contacts: { id: number; phone: string; contactUserId: number }[] = [];
+  const touches: { id: number; source: string }[] = [];
   const api: VitaloApi = {
     user: async () => {
       if (opts.user === 'down') throw new Error('API down');
@@ -43,6 +44,11 @@ function setup(opts: { user?: Partial<UserSummary> | 'down'; staff?: StaffInfo; 
     },
     staffLoginDecision: async () => ({ result: 'approved' }),
     courseReminders: async () => ({ saved: true }),
+    adTouch: async (id, source) => {
+      if (opts.user === 'down') throw new Error('API down');
+      touches.push({ id, source });
+      return { saved: true, product: opts.adProduct ?? null };
+    },
     compatAnswer: async () => {
       throw new Error('not used here');
     },
@@ -92,7 +98,7 @@ function setup(opts: { user?: Partial<UserSummary> | 'down'; staff?: StaffInfo; 
     await bot.handleUpdate(update);
     return calls.filter((c) => c.method === 'sendMessage').map((c) => c.payload);
   };
-  return { send, sendContact, contacts };
+  return { send, sendContact, contacts, touches };
 }
 
 const inlineUrl = (msg: Record<string, any>) => msg.reply_markup?.inline_keyboard?.[0]?.[0]?.web_app?.url as string | undefined;
@@ -125,6 +131,33 @@ describe('/start and the main menu', () => {
   it('a malformed referral code is dropped', async () => {
     const [, shop] = await setup().send('/start bad<script>');
     expect(inlineUrl(shop)).toBe(`${MINI}/`);
+  });
+
+  it('#180: /start ad_<code> remembers the ad and opens the shop with the ad as startapp', async () => {
+    const s = setup();
+    const [welcome, shop] = await s.send('/start ad_ig-dec-1');
+    expect(welcome.text).toContain('Здравствуйте, Ali!');
+    expect(inlineUrl(shop)).toBe(`${MINI}/?startapp=ad_ig-dec-1`);
+    expect(s.touches).toEqual([{ id: 42, source: 'ig-dec-1' }]);
+  });
+
+  it('#180: an ad link made for a product opens that product', async () => {
+    const s = setup({ adProduct: 'life-extension-two-per-day-multivitamin-120-kaps' });
+    const [, product] = await s.send('/start ad_ig-reel-2', { language_code: 'uz' });
+    expect(product.text).toContain('Reklamada');
+    expect(inlineUrl(product)).toBe(`${MINI}/product/life-extension-two-per-day-multivitamin-120-kaps?startapp=ad_ig-reel-2`);
+  });
+
+  it('#180: the ad link still works when the API is down', async () => {
+    const [, shop] = await setup({ user: 'down' }).send('/start ad_fb-test');
+    expect(inlineUrl(shop)).toBe(`${MINI}/?startapp=ad_fb-test`);
+  });
+
+  it('#180: a site product link is not taken for an ad', async () => {
+    const s = setup();
+    const [product] = await s.send('/start p_uplex-creatine');
+    expect(product.text).toContain('vitalo.uz');
+    expect(s.touches).toEqual([]);
   });
 
   it('without an https Mini App address the bot says the shop is unavailable', async () => {

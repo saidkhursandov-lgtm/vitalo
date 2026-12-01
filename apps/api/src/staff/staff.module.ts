@@ -39,6 +39,7 @@ import { AI_MODEL, AnthropicModel } from '../compat/ai-client';
 import { AdminSettingsController, AdminSettingsService, AuditController, StaffUsersController } from './admin-settings';
 import { AuditService } from './audit.service';
 import { DashboardController, DashboardService } from './dashboard';
+import { AdminAdsController, AdminAdsService } from './admin-ads';
 import { AllOrdersController, AllOrdersService } from './admin-all-orders';
 import { StaffAuthService, StaffGuard } from './staff-auth';
 import { StaffAuthController } from './staff.controllers';
@@ -81,6 +82,7 @@ import { OrderLabelController, OrderLabelService, PrintOrderLabelController } fr
     AdminBrandsController,
     TestFlagsController,
     DashboardController,
+    AdminAdsController,
     AllOrdersController,
     AdminOrdersController,
     AdminCrossBorderController,
@@ -136,6 +138,7 @@ import { OrderLabelController, OrderLabelService, PrintOrderLabelController } fr
     AiAnalystController,
   ],
   providers: [
+    AdminAdsService,
     AdminBannersService,
     AdminBrandsService,
     TestFlagsService,

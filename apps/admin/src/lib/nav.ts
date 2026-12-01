@@ -73,6 +73,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       // D-53 (D-22): home banners, manifest, home texts and cart upsell — admin and marketer
       { to: '/storefront', label: 'Витрина', permission: 'marketing.content' },
+      // #180: a link per ad and what it brought (starts, shop, orders, payments) — whoever sees the dashboard
+      { to: '/ads', label: 'Реклама', permission: 'dashboard.view' },
       // 3.7: sales with their own prices and skins — admin, marketer (change), manager (view only)
       { to: '/campaigns', label: 'Акции', permission: 'promo.view' },
       // 3.3: promo codes — admin, marketer (change), manager (view only)

@@ -97,6 +97,8 @@ export interface VitaloApi {
   courseReminders(telegramId: number, on: boolean): Promise<{ saved: boolean }>;
   /** Release 6: /start login_<id> from «Войти через Telegram» on vitalo.uz — this Telegram account signs that browser in. */
   customerLogin?(hex: string, from: { id: number; first_name: string; last_name?: string; username?: string; language_code?: string }): Promise<{ result: string; lang: Lang }>;
+  /** #180: /start ad_<code> — which ad brought this person (counted even before they open the shop); `product` = slug to open. */
+  adTouch?(telegramId: number, source: string): Promise<{ saved: boolean; product: string | null }>;
 }
 
 /** Calls /api/internal/bot/* with the shared secret header. */
@@ -123,6 +125,8 @@ export class HttpVitaloApi implements VitaloApi {
   courseReminders = (id: number, on: boolean) => this.post<{ saved: boolean }>(`/internal/bot/users/${id}/course-reminders`, { on });
   customerLogin = (hex: string, from: { id: number; first_name: string; last_name?: string; username?: string; language_code?: string }) =>
     this.post<{ result: string; lang: Lang }>(`/internal/bot/customer-login/${hex}`, { from });
+
+  adTouch = (id: number, source: string) => this.post<{ saved: boolean; product: string | null }>(`/internal/bot/users/${id}/ad-touch`, { source });
 
   staffLoginDecision = (staffId: number, requestId: string, approve: boolean) =>
     this.post<{ result: string }>(`/internal/bot/staff-login/${requestId}/decision`, { telegram_id: String(staffId), approve });
