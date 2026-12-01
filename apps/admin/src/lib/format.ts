@@ -191,6 +191,9 @@ export const AUDIT_ACTION: Record<string, string> = {
   'brand.logo_uploaded': 'Загружен логотип бренда',
   'brand.logo_removed': 'Удалён логотип бренда',
   'campaign.created': 'Создана акция',
+  'ad_link.created': 'Создана ссылка для рекламы',
+  'ad_link.archived': 'Ссылка для рекламы — в архив',
+  'ad_link.restored': 'Ссылка для рекламы возвращена из архива',
   // 4.3
   'bundle.created': 'Создан сет от врача',
   'bundle.updated': 'Изменён сет от врача',

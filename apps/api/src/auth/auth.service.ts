@@ -6,6 +6,7 @@ import { AuthContext, toUserProfile, UserProfile } from './auth.types';
 import { InitDataVerifier } from './init-data.verifier';
 import { generateSessionToken, hashSessionToken } from './session-token';
 import { ValidatedInitData } from './telegram-init-data';
+import { adOnLogin } from '../ads/ad-attribution';
 
 export interface LoginResult {
   token: string;
@@ -32,6 +33,8 @@ export class AuthService {
     const session = await this.createSession(user, deviceInfo);
     // Referral attribution itself is a later stage; for now the code is validated and handed back.
     const start_param = data.start_param ?? startParam ?? null;
+    // #180: which ad brought this customer (startapp=ad_<code> or the bot's earlier ad touch)
+    await adOnLogin(this.prisma, user, start_param);
     return { ...session, start_param, is_new_user: isNew };
   }
 

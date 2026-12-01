@@ -9,6 +9,6 @@ import { BotCustomerLoginController, CustomerWebLoginController, CustomerWebLogi
 @Module({
   controllers: [AuthController, CustomerWebLoginController, BotCustomerLoginController],
   providers: [AuthService, SessionGuard, InitDataVerifier, CustomerWebLoginService, BotSecretGuard],
-  exports: [AuthService, SessionGuard, InitDataVerifier],
+  exports: [AuthService, SessionGuard, InitDataVerifier, CustomerWebLoginService],
 })
 export class AuthModule {}

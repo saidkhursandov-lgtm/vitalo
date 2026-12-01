@@ -28,6 +28,8 @@ export const PERMISSIONS = {
   'products.content': ['marketer'],
   // D-53 (D-22): home banners, home texts, manifest, «Как заказать», cart upsell and bonus teaser
   'marketing.content': ['marketer'],
+  // #180: «Аналитика → Реклама» — new ad links and their archive (the report itself is dashboard.view)
+  'ads.manage': ['marketer'],
   'inventory.view': ['manager', 'warehouse'],
   'inventory.edit': ['warehouse'],
   'customers.view': ['manager'],

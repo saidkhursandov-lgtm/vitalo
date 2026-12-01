@@ -20,6 +20,7 @@ import { createHash, timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
 import { SETTING_DEFAULTS, supportLink } from '../settings/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AD_CODE_RE, attributeAdSource, recordAdTouch } from '../ads/ad-attribution';
 
 /** Settings keys the bot reads (editable in the `settings` table). */
 export const BOT_SETTING_KEYS = { support: 'support_contact', aboutRu: 'about_ru', aboutUz: 'about_uz' } as const;
@@ -118,6 +119,27 @@ export class BotInternalController {
     if (typeof body.on !== 'boolean') throw new BadRequestException('on: boolean');
     const res = await this.prisma.users.updateMany({ where: { telegram_user_id: telegramId(raw) }, data: { course_reminders: body.on } });
     return { saved: res.count > 0, on: body.on };
+  }
+
+  /**
+   * #180: /start ad_<code>. Counts the touch, gives an existing customer their first ad, and tells the bot which product
+   * the link opens (set in «Аналитика → Реклама»; null = the shop's home screen, also for a hand-made link without a row).
+   */
+  @Post('users/:telegramId/ad-touch')
+  @HttpCode(200)
+  async adTouch(@Param('telegramId') raw: string, @Body() body: { source?: unknown }) {
+    const id = telegramId(raw);
+    const source = String(body.source ?? '');
+    if (!AD_CODE_RE.test(source)) throw new BadRequestException('source: a-z, 0-9, "-", 2-40 characters');
+    await recordAdTouch(this.prisma, id, source, 'bot');
+    const user = await this.prisma.users.findUnique({ where: { telegram_user_id: id }, select: { id: true, telegram_user_id: true, ad_source: true } });
+    if (user) await attributeAdSource(this.prisma, user);
+    const link = await this.prisma.ad_links.findUnique({ where: { code: source } });
+    const product =
+      link?.product_id && !link.archived_at
+        ? await this.prisma.products.findFirst({ where: { id: link.product_id, status: 'active' }, select: { id: true, slug: true } })
+        : null;
+    return { saved: true, product: product ? (product.slug ?? product.id) : null };
   }
 
   /** For /admin: only active employees get the admin panel button. */

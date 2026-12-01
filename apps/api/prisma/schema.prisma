@@ -362,6 +362,9 @@ model users {
   review_requests  Boolean    @default(true)
   /// 4.2: «Курс заканчивается» 5 days before the end of a delivered jar («Не напоминать» in the bot, profile switch)
   course_reminders Boolean    @default(true)
+  /// #180: the first ad link (ad_links.code) that brought this customer; never overwritten
+  ad_source        String?
+  ad_source_at     DateTime?
   created_at       DateTime   @default(now())
   updated_at       DateTime   @updatedAt
   deleted_at       DateTime?
@@ -2906,4 +2909,27 @@ model customer_notes {
   staff         staff_users @relation(fields: [staff_user_id], references: [id])
 
   @@index([user_id, created_at])
+}
+
+// ───────────── ADS (#180) ─────────────
+/// An ad link t.me/<bot>?start=ad_<code>, made in «Аналитика → Реклама». `product_id`: the product the bot opens.
+model ad_links {
+  code        String    @id // a-z, 0-9, "-", 2–40 characters
+  name        String // what the ad is, for the staff
+  product_id  String?   @db.Uuid
+  created_by  String?   @db.Uuid
+  created_at  DateTime  @default(now())
+  archived_at DateTime?
+}
+
+/// Someone opened the bot (or the Mini App) through an ad link. Kept even when the person never opens the shop.
+model ad_touches {
+  id               String   @id @default(uuid()) @db.Uuid
+  telegram_user_id BigInt
+  source           String // ad_links.code (a link typed by hand without a row is counted too)
+  via              String   @default("bot") // bot | miniapp
+  created_at       DateTime @default(now())
+
+  @@index([source, created_at])
+  @@index([telegram_user_id, created_at])
 }
