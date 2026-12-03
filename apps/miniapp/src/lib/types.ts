@@ -627,7 +627,7 @@ export interface IntakeGuide {
 }
 
 /** 3.2: one entry of the notification centre (title and line already in the requested language). */
-/** 3.2: «Заказы», «Акции и бонусы», «Сервисные». */
+/** 3.2: «Личные», «Заказы», «Акции и бонусы»; the key «service» is the tab «О здоровье» (articles). */
 export type CentreTab = 'personal' | 'orders' | 'promo' | 'service';
 export type CentreCounts = { unread: number; tabs: Record<CentreTab, number> };
 /** One card per order (latest status, its steps, a note about the intake memo); other notices one card each. */
@@ -925,4 +925,24 @@ export interface PaymentChoices {
   /** why the way to pay cannot be changed: not waiting, time is over, «Я оплатил(а)» was pressed */
   blocked: 'not_awaiting' | 'expired' | 'reported' | null;
   methods: { code: PaymentMethodCode; unavailable: 'ikpu' | null }[];
+}
+
+/** «О здоровье»: a health article — a card in the list and the full text with photos. */
+export interface ArticleImage {
+  webp: string;
+  jpeg: string | null;
+  width: number | null;
+  height: number | null;
+}
+export interface ArticleCard {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  cover: ArticleImage | null;
+  published_at: string;
+}
+export type ArticleBlock = { type: 'text'; text: string } | { type: 'image'; image: ArticleImage; caption: string | null };
+export interface Article extends ArticleCard {
+  blocks: ArticleBlock[];
 }

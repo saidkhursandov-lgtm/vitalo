@@ -2938,3 +2938,26 @@ model ad_touches {
   @@index([source, created_at])
   @@index([telegram_user_id, created_at])
 }
+
+/// «О здоровье»: health articles with photos, written in the admin panel (Маркетинг → Статьи) and read in the Mini App.
+model articles {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// the address in the Mini App: /articles/<slug>
+  slug         String    @unique
+  title_ru     String
+  title_uz     String?
+  summary_ru   String?
+  summary_uz   String?
+  cover_url    String?
+  cover_jpeg   String?
+  /// [{ type: 'text', ru, uz } | { type: 'image', url, jpeg, width, height, caption_ru, caption_uz }]
+  blocks       Json      @default("[]")
+  /// draft | published | archived (articles are never deleted, only hidden)
+  status       String    @default("draft")
+  published_at DateTime?
+  created_by   String?   @db.Uuid
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  @@index([status, published_at])
+}

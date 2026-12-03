@@ -754,3 +754,16 @@ textarea { resize: vertical; }
 .unknown-row .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .unknown-row .form-row input { flex: 1 1 160px; min-height: 44px; }
 .dims { display: flex; gap: 6px; } .dims input { min-width: 0; flex: 1 1 0; }
+
+/* «О здоровье»: статьи */
+.article-new { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.article-new .field { flex: 1; min-width: 240px; margin-bottom: 0; }
+.article-row { display: flex; align-items: center; gap: 12px; }
+.article-thumb { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; background: var(--bg); }
+.article-thumb-empty { display: inline-block; border: 1px dashed var(--border); }
+.article-cover, .article-photo { max-width: 480px; margin: 8px 0 12px; border-radius: 10px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); min-height: 80px; display: flex; align-items: center; justify-content: center; }
+.article-cover img, .article-photo img { display: block; width: 100%; height: auto; }
+.article-block { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.article-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.article-block-tools { display: inline-flex; gap: 4px; }
+.article-add { display: flex; gap: 8px; margin-top: 4px; }

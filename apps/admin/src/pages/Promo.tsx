@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ErrorBox, Field, PageHead, Help } from '../components/ui';
 import { api, qs } from '../lib/api';
 import { dateTime } from '../lib/format';
 import { ProductPicker } from './Purchases';
+import { ArticlesTab } from './Articles';
+import { useTab } from '../lib/useTab';
 
-type LinkType = '' | 'product' | 'category' | 'brand';
+type LinkType = '' | 'product' | 'category' | 'brand' | 'article';
 type Segment = 'all' | 'bought' | 'waiting' | 'inactive';
 interface SendResult {
   campaign: string | null;
@@ -32,6 +35,7 @@ const LINK_HINT: Record<Exclude<LinkType, ''>, string> = {
   product: 'id товара (из адреса карточки товара в админке)',
   category: 'адрес категории (slug), например vitamins',
   brand: 'адрес бренда, как в разделе «Бренды»',
+  article: 'адрес статьи, как в разделе «Статьи»',
 };
 /** Аудит 4.2: groups of customers; always only those with «Получать акции и новости». */
 const SEGMENTS: [Segment, string][] = [
@@ -46,9 +50,39 @@ const SEGMENTS: [Segment, string][] = [
  * Аудит 4.2: groups (bought / waiting for a product, no orders for N days), «Отправить себе», the history of sends.
  * Not sent from 22:00 to 08:00 (put off until the morning); the opt-out is checked again right before sending.
  */
+/** «Рассылки»: messages to customers and, on the second tab, health articles «О здоровье» for the Mini App. */
 export function Promo() {
+  const [tab, setTab] = useTab(['messages', 'articles'] as const, 'messages');
+  return (
+    <>
+      <PageHead title="Рассылки">
+        <div className="segmented">
+          <button className={tab === 'messages' ? 'is-on' : ''} onClick={() => setTab('messages')}>
+            Сообщения
+          </button>
+          <button className={tab === 'articles' ? 'is-on' : ''} onClick={() => setTab('articles')}>
+            Статьи «О здоровье»
+          </button>
+        </div>
+      </PageHead>
+      {tab === 'messages' ? <PromoMessages /> : <ArticlesTab />}
+    </>
+  );
+}
+
+function PromoMessages() {
   const client = useQueryClient();
-  const [form, setForm] = useState({ title_ru: '', text_ru: '', title_uz: '', text_uz: '', link_type: '' as LinkType, link_value: '' });
+  // «Статьи» → «Сообщить подписчикам» opens this page with the article filled in
+  const [params] = useSearchParams();
+  const article = params.get('article');
+  const [form, setForm] = useState({
+    title_ru: params.get('title_ru')?.slice(0, 80) ?? '',
+    text_ru: params.get('text_ru')?.slice(0, 600) ?? '',
+    title_uz: params.get('title_uz')?.slice(0, 80) ?? '',
+    text_uz: params.get('text_uz')?.slice(0, 600) ?? '',
+    link_type: (article ? 'article' : '') as LinkType,
+    link_value: article ?? '',
+  });
   const [segment, setSegment] = useState<Segment>('all');
   const [product, setProduct] = useState<{ id: string; sku: string; name_ru: string } | null>(null);
   const [days, setDays] = useState('30');
@@ -93,7 +127,6 @@ export function Promo() {
 
   return (
     <>
-      <PageHead title="Рассылки" />
       <section className="card">
         <Help id="promo">
           Сообщение придёт в бот и в «Уведомления» Mini App только клиентам, у которых включено «Получать акции и новости». С 22:00 до 08:00 по Ташкенту
@@ -151,6 +184,7 @@ export function Promo() {
               <option value="product">товар</option>
               <option value="category">категорию</option>
               <option value="brand">бренд</option>
+              <option value="article">статью «О здоровье»</option>
             </select>
           </Field>
           {form.link_type && (
