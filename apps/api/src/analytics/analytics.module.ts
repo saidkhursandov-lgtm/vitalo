@@ -32,8 +32,9 @@ export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
  * campaign_add_to_cart (props.campaign_id, props.product_id, props.place = grid | product | campaign) — from the app.
  * Аудит 4.3: home_banner_view (props.banner_id; once per app session, when the slide is on screen), home_banner_click
  * (props.banner_id) — from the app, for the banner stats in «Настройки → Главная».
+ * «О здоровье»: article_open (props.slug, props.source = centre | link) — an article opened in the Mini App.
  */
-export const APP_EXTRA_EVENTS = ['language_change', 'cod_selected', 'payment_soon_click', 'manifest_open', 'ai_tab_click', 'upsell_shown', 'upsell_add', 'notification_open', 'notification_read_all', 'active_order_click', 'promo_apply_success', 'promo_apply_fail', 'promo_remove', 'compat_view', 'map_open', 'map_locate_me', 'map_confirm', 'map_district_auto', 'campaign_view', 'campaign_banner_click', 'campaign_add_to_cart', 'support_ask_sent', 'home_banner_view', 'home_banner_click'] as const;
+export const APP_EXTRA_EVENTS = ['language_change', 'cod_selected', 'payment_soon_click', 'manifest_open', 'ai_tab_click', 'upsell_shown', 'upsell_add', 'notification_open', 'notification_read_all', 'active_order_click', 'promo_apply_success', 'promo_apply_fail', 'promo_remove', 'compat_view', 'map_open', 'map_locate_me', 'map_confirm', 'map_district_auto', 'campaign_view', 'campaign_banner_click', 'campaign_add_to_cart', 'support_ask_sent', 'home_banner_view', 'home_banner_click', 'article_open'] as const;
 export const SERVER_EXTRA_EVENTS = ['waitlist_subscribe', 'waitlist_unsubscribe', 'waitlist_notified', 'receipt_sent', 'receipt_confirmed', 'receipt_rejected', 'intake_guide_sent', 'compat_request', 'compat_instant_answer', 'compat_answered', 'ai_consent', 'compat_ai_request', 'compat_ai_cached', 'compat_ai_limit', 'compat_ai_fallback', 'compat_ai_goal', 'compat_ai_chat'] as const;
 export const EXTRA_EVENTS = [...APP_EXTRA_EVENTS, ...SERVER_EXTRA_EVENTS] as const;
 export const CLIENT_EVENTS = ['app_open', 'product_view', 'add_to_cart', 'checkout_start', ...APP_EXTRA_EVENTS] as const;

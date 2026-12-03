@@ -178,8 +178,8 @@ export class NotificationCentreController {
 // ───────────── Promos from the admin panel ─────────────
 
 class PromoLinkDto {
-  @ApiProperty({ enum: ['product', 'category', 'brand'] }) @IsIn(['product', 'category', 'brand']) type!: 'product' | 'category' | 'brand';
-  @ApiProperty({ description: 'id товара, slug категории или адрес бренда' }) @IsString() @MinLength(1) @MaxLength(120) value!: string;
+  @ApiProperty({ enum: ['product', 'category', 'brand', 'article'] }) @IsIn(['product', 'category', 'brand', 'article']) type!: 'product' | 'category' | 'brand' | 'article';
+  @ApiProperty({ description: 'id товара, slug категории, адрес бренда или адрес статьи' }) @IsString() @MinLength(1) @MaxLength(120) value!: string;
 }
 
 /** Аудит 4.2: who gets the promo — always only customers with «Получать акции и новости». */
@@ -209,6 +209,7 @@ function linkPath(link?: PromoLinkDto): string | undefined {
   if (!link) return undefined;
   if (link.type === 'product') return `/product/${link.value}`;
   if (link.type === 'category') return `/catalog/products?category=${encodeURIComponent(link.value)}`;
+  if (link.type === 'article') return `/articles/${encodeURIComponent(link.value)}`; // «О здоровье»
   return `/brand/${encodeURIComponent(link.value)}`;
 }
 

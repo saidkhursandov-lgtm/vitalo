@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, qs } from './api';
 import type { PromoApplyResult } from '../components/Promo';
-import type { Lang, BonusAccount, ShopBundle, OrderReturns, ProductReviews, ReviewableItem, ReviewFormInfo } from './types';
+import type { Lang, Article, ArticleCard, BonusAccount, ShopBundle, OrderReturns, ProductReviews, ReviewableItem, ReviewFormInfo } from './types';
 import { applyCart, rememberWarnings } from './cart-cache';
 import { useAuthed } from './auth';
 import type { Address, AiState, BankTransfer, BrandCard, BrandPage, CampaignPage, Cart, CartCount, CartUpsell, CompatState, CategoryTrees, CheckoutDefaults, DeliveryEta, FreeShipping, CentreCounts, CentreList, ActiveOrder, LegalDocument, LegalStatus, Order, OrderListItem, Page, ProductCard, ProductListItem, Region, ShopBanner, ShopInfo, SupportThread } from './types';
@@ -37,6 +37,10 @@ export const useBrandShowcase = () => useQuery({ queryKey: ['brands', 'showcase'
 export const useBrandPage = (slug: string) =>
   useQuery({ queryKey: ['brands', 'page', slug], queryFn: () => api<BrandPage>(`/catalog/brands/${encodeURIComponent(slug)}`), staleTime: 300_000 });
 /** 3.7: «Все товары акции»; 404 — the sale ended or has not started. */
+/** «О здоровье»: published articles (no login needed — a link from the bot opens one directly). */
+export const useArticles = (lang: Lang) => useQuery({ queryKey: ['articles', lang], queryFn: () => api<ArticleCard[]>(`/articles${qs({ lang })}`), staleTime: 60_000 });
+export const useArticle = (slug: string, lang: Lang) => useQuery({ queryKey: ['articles', lang, slug], queryFn: () => api<Article>(`/articles/${encodeURIComponent(slug)}${qs({ lang })}`), staleTime: 60_000 });
+
 export const useCampaignPage = (slug: string) =>
   useQuery({ queryKey: ['campaigns', 'page', slug], queryFn: () => api<CampaignPage>(`/catalog/campaigns/${encodeURIComponent(slug)}`), staleTime: 60_000, retry: false });
 export const useForms = () => useQuery({ queryKey: ['forms'], queryFn: () => api<{ form: string }[]>('/catalog/forms'), staleTime: 300_000 });

@@ -14,6 +14,7 @@ import {
   BadgeCheck,
   Bell,
   BellCheck,
+  BookOpen,
   Bone,
   Brain,
   Droplet,
@@ -120,6 +121,8 @@ export const StarIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) => 
   <Star strokeWidth={STROKE} aria-hidden fill={filled ? 'currentColor' : 'none'} {...p} />
 );
 export const DoctorIcon = make(Stethoscope);
+/** «О здоровье»: health articles */
+export const ArticleIcon = make(BookOpen);
 /** 2.4: «Сообщить о поступлении» / «Вы в списке ожидания» */
 export const BellIcon = make(Bell);
 export const BellCheckIcon = make(BellCheck);

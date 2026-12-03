@@ -20,6 +20,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { HealthModule } from './health/health';
 import { OnlinePaymentsModule } from './payments/online/online-payments.module';
 import { BannersModule } from './banners/banners.module';
+import { ArticlesModule } from './articles/articles.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
 import { MapsModule } from './maps/maps.module';
 import { BonusModule } from './bonus/bonus.service';
@@ -63,6 +64,7 @@ const jobs = process.env.JOBS_ENABLED === 'false' ? [] : [ScheduleModule.forRoot
     HealthModule,
     OnlinePaymentsModule,
     BannersModule,
+    ArticlesModule,
     WaitlistModule,
     MapsModule,
   ],

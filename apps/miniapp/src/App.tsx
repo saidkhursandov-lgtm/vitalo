@@ -16,6 +16,7 @@ import { AddressEdit, Addresses } from './screens/Addresses';
 import { Cart } from './screens/Cart';
 import { BrandScreen, Catalog, ProductList } from './screens/Catalog';
 import { CampaignScreen } from './screens/Campaign';
+import { ArticleScreen } from './screens/Articles';
 import { BundleScreen } from './screens/Bundle';
 import { Checkout } from './screens/Checkout';
 import { Favorites } from './screens/Favorites';
@@ -118,6 +119,7 @@ function Shop() {
         <Route path="catalog/products" element={<ProductList />} />
         <Route path="brand/:slug" element={<BrandScreen />} />
         <Route path="campaign/:slug" element={<CampaignScreen />} />
+        <Route path="articles/:slug" element={<ArticleScreen />} />
         <Route path="set/:slug" element={<BundleScreen />} />
         <Route path="product/:id" element={<Product />} />
         <Route path="favorites" element={<RequireLogin><Favorites /></RequireLogin>} />
