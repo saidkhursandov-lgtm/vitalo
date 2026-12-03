@@ -83,6 +83,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/bundles', label: 'Сеты от врача', permission: 'bundles.manage' },
       // 3.2: messages to customers with «Получать акции и новости» — admin and marketer
       { to: '/promo', label: 'Рассылки', permission: 'promo.send' },
+      // «О здоровье»: health articles with photos for the Mini App — admin and marketer
+      { to: '/articles', label: 'Статьи', permission: 'marketing.content' },
     ],
   },
   {

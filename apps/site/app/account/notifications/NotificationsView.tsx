@@ -8,7 +8,8 @@ import type { CentreItem, CentreList, CentreTab } from '@/lib/types';
 import { useSession } from '@/components/Session';
 import { AccountShell, sitePath } from '@/components/AccountShell';
 
-const TABS: CentreTab[] = ['orders', 'promo', 'service', 'personal'];
+// «О здоровье» (key «service») holds the Mini App articles — not on the site yet; «снова в наличии» is in «Личные»
+const TABS: CentreTab[] = ['orders', 'promo', 'personal'];
 const ICONS: Record<CentreItem['category'], typeof Bell> = { order: Package, waitlist: Bell, promo: Gift, compat: LifeBuoy, personal: LifeBuoy };
 
 /** The notification centre: the same cards as the Mini App bell (one card per order), read marks are shared. */

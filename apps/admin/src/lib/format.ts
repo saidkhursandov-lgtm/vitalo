@@ -181,6 +181,14 @@ export const AUDIT_ACTION: Record<string, string> = {
   'product.unit_tracking_fix': 'Учёт по банкам включён вручную (исправление данных)',
   // аудит 10.11, п. 1.12: подписи для действий, которые раньше показывались сырыми ключами
   'banner.created': 'Добавлен баннер',
+  // «О здоровье»: статьи
+  'article.created': 'Создана статья',
+  'article.updated': 'Изменена статья',
+  'article.published': 'Опубликована статья',
+  'article.draft': 'Статья снята в черновик',
+  'article.archived': 'Статья убрана в архив',
+  'article.cover_uploaded': 'Загружена обложка статьи',
+  'article.cover_removed': 'Убрана обложка статьи',
   'banner.updated': 'Изменён баннер',
   'banner.deleted': 'Удалён баннер',
   'banner.reordered': 'Изменён порядок баннеров',

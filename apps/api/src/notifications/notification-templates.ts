@@ -692,10 +692,14 @@ export function renderCentre(template: string, payload: TemplatePayload, lang: L
   return { title: lang === 'uz' ? `№${payload.order_number} buyurtma` : `Заказ №${payload.order_number}`, body: line ?? renderNotification(template, { ...payload, lang }) };
 }
 
-/** 3.2 (after the owner's check): tabs of the centre. «promo» also holds bonuses (release 4); «service» — everything else. */
+/**
+ * 3.2 (after the owner's check): tabs of the centre. «promo» also holds bonuses (release 4).
+ * «Статьи»: the fourth tab (key «service», kept for the site) is «О здоровье» — health articles; «снова в наличии»
+ * moved to «Личные» (the customer asked for it personally).
+ */
 export type CentreTab = 'personal' | 'orders' | 'promo' | 'service';
 export function centreTab(category: string | null): CentreTab {
-  if (category === 'personal') return 'personal'; // 6а-Д: replies of the specialist, personal codes and messages
+  if (category === 'personal' || category === 'waitlist') return 'personal'; // 6а-Д: replies of the specialist, personal codes and messages
   if (category === 'order' || category === 'compat') return 'orders'; // 3.4: «заказ / консультация»
   if (category === 'promo' || category === 'bonus') return 'promo';
   return 'service';

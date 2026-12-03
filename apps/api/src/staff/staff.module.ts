@@ -6,6 +6,7 @@ import { AdminLegalController, LegalModule } from '../legal/legal.module';
 import { OrdersModule } from '../orders/orders.module';
 import { OnlinePaymentsModule } from '../payments/online/online-payments.module';
 import { AdminBannersController, AdminBannersService } from './admin-banners';
+import { AdminArticlesController, AdminArticlesService } from './admin-articles';
 import { AdminBrandsController, AdminBrandsService } from './admin-brands';
 import { TestFlagsController, TestFlagsService } from './test-flags';
 import { AdminCustomersController, AdminCustomersService } from './admin-customers';
@@ -79,6 +80,7 @@ import { OrderLabelController, OrderLabelService, PrintOrderLabelController } fr
     StaffDevicesController,
     BotStaffLoginController,
     AdminBannersController,
+    AdminArticlesController,
     AdminBrandsController,
     TestFlagsController,
     DashboardController,
@@ -140,6 +142,7 @@ import { OrderLabelController, OrderLabelService, PrintOrderLabelController } fr
   providers: [
     AdminAdsService,
     AdminBannersService,
+    AdminArticlesService,
     AdminBrandsService,
     TestFlagsService,
     AdminPromoCodesService,

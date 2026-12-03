@@ -146,7 +146,7 @@ describe('Stage 3.2 notifications (e2e)', () => {
     expect((await http().get('/api/notifications').set(bearer(other.token)).expect(200)).body).toEqual({ unread: 0, tabs: zero, items: [] });
   });
 
-  it('centre: the intake memo is a note on the order card, «снова в наличии» goes to «Сервисные»', async () => {
+  it('centre: the intake memo is a note on the order card, «снова в наличии» goes to «Личные» (the 4th tab is «О здоровье» now)', async () => {
     const c = await customer();
     const { order } = await placeOrder(c.token, 'card_transfer', { ru: 'Утром' });
     await http().post(`/api/staff/orders/${order.id}/confirm-payment`).set(bearer(manager)).send({}).expect(200);
@@ -154,7 +154,8 @@ describe('Stage 3.2 notifications (e2e)', () => {
       data: { user_id: c.user.id, chat_id: BigInt(c.telegram), payload: { order_number: '', lang: 'ru', product: 'Омега-3' }, template: 'waitlist.back_in_stock', kind: 'transactional', category: 'waitlist', status: 'sent' },
     });
     const list = (await http().get('/api/notifications').set(bearer(c.token)).expect(200)).body;
-    expect(list.tabs).toEqual({ personal: 0, orders: 1, promo: 0, service: 1 });
+    expect(list.tabs).toEqual({ personal: 1, orders: 1, promo: 0, service: 0 });
+    expect(list.items.find((i: { template: string }) => i.template === 'waitlist.back_in_stock')).toMatchObject({ tab: 'personal' });
     const card = list.items.find((i: { tab: string }) => i.tab === 'orders');
     expect(card).toMatchObject({ template: 'order.paid', body: 'Оплата подтверждена', steps: ['Принят', 'Оплачен'], has_guide: true });
   });

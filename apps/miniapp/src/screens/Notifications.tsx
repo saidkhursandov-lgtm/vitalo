@@ -1,23 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BellIcon, GiftIcon, InfoIcon, OrdersIcon, SupportIcon, type Icon } from '../components/Icons';
+import { ArticleIcon, BellIcon, GiftIcon, OrdersIcon, SupportIcon, type Icon } from '../components/Icons';
 import { EmptyState, ErrorState, Loading } from '../components/ui';
 import { track } from '../lib/analytics';
 import { dateTime } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { useNotificationActions, useNotifications, useSupportThreads } from '../lib/queries';
 import type { CentreItem, CentreTab } from '../lib/types';
+import { ArticlesList } from './Articles';
 import { SupportThreadsList } from './Support';
 
 const TABS: CentreTab[] = ['personal', 'orders', 'promo', 'service'];
 const CATEGORY_ICONS: Record<CentreItem['category'], Icon> = { order: OrdersIcon, waitlist: BellIcon, promo: GiftIcon, compat: SupportIcon, personal: SupportIcon };
-const TAB_ICONS: Record<CentreTab, Icon> = { personal: SupportIcon, orders: OrdersIcon, promo: GiftIcon, service: InfoIcon };
+const TAB_ICONS: Record<CentreTab, Icon> = { personal: SupportIcon, orders: OrdersIcon, promo: GiftIcon, service: ArticleIcon };
 
 /**
- * 3.2: the notification centre in three tabs — «Заказы», «Акции и бонусы», «Сервисные» (снова в наличии и др.).
+ * 3.2: the notification centre — «Личные» (requests, «снова в наличии»), «Заказы», «Акции и бонусы» and «О здоровье»
+ * (health articles with photos; the tab key stays «service»).
  * An order is one card: its latest status, the path «Принят → Оплачен → …» and a note about the intake memo; it goes up
  * and turns unread on every change. A tap opens the order / product / promo link and marks the card read.
- * Opens on the first tab with something unread.
+ * Opens on the first tab with something unread; with no notices at all — on «О здоровье».
  */
 export function Notifications() {
   const { t, lang } = useI18n();
@@ -27,7 +29,8 @@ export function Notifications() {
   const [chosen, setChosen] = useState<CentreTab | null>(null);
   // 6б-Б: a customer with requests always sees the tabs (the requests live in «Личные»)
   const hasThreads = !!useSupportThreads().data?.length;
-  const tab = chosen ?? TABS.find((k) => list.data?.tabs[k]) ?? (hasThreads && !list.data?.items.length ? 'personal' : 'orders');
+  const empty = !list.data?.items.length;
+  const tab = chosen ?? TABS.find((k) => list.data?.tabs[k]) ?? (empty ? (hasThreads ? 'personal' : 'service') : 'orders');
 
   function open(n: CentreItem) {
     track('notification_open', { category: n.category, template: n.template, tab: n.tab });
@@ -40,6 +43,12 @@ export function Notifications() {
   }
 
   // 6б-Б: «Личные» lists the requests themselves (number, status, new replies) — their reply cards are not repeated
+  // the row of tabs scrolls sideways on a narrow phone: keep the open tab fully on screen
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tabsRef.current?.querySelector<HTMLElement>('[aria-selected=true]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [tab, list.isSuccess]);
+
   const items = list.data?.items.filter((n) => n.tab === tab && !(tab === 'personal' && n.template.startsWith('support.'))) ?? [];
   return (
     <div className="page">
@@ -55,11 +64,9 @@ export function Notifications() {
         <Loading variant="list" />
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-      ) : list.data.items.length === 0 && !hasThreads ? (
-        <EmptyState icon={BellIcon} title={t('notifications.emptyTitle')} text={t('notifications.empty')} />
       ) : (
         <>
-          <div className="chips scroll-x centre-tabs" role="tablist">
+          <div className="chips scroll-x centre-tabs" role="tablist" ref={tabsRef}>
             {TABS.map((k) => (
               <button key={k} type="button" role="tab" aria-selected={k === tab} className={`chip${k === tab ? ' is-on' : ''}`} onClick={() => setChosen(k)}>
                 {t(`notifications.tab.${k}`)}
@@ -68,7 +75,9 @@ export function Notifications() {
             ))}
           </div>
           {tab === 'personal' && <SupportThreadsList source="centre" />}
-          {items.length === 0 ? (
+          {tab === 'service' ? (
+            <ArticlesList />
+          ) : items.length === 0 ? (
             tab !== 'personal' && <EmptyState icon={TAB_ICONS[tab]} title={t('notifications.emptyTab')} />
           ) : (
             <ul className="card list centre-list" role="tabpanel">

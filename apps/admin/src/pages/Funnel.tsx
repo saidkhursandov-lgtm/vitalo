@@ -62,6 +62,7 @@ const EXTRA_NAMES: Record<string, string> = {
   support_ask_sent: 'Отправили вопрос специалисту',
   home_banner_view: 'Увидели баннер на главной',
   home_banner_click: 'Нажали на баннер на главной',
+  article_open: 'Открыли статью «О здоровье»',
   ai_consent: 'Согласились на ответы VITALO AI',
   compat_ai_request: 'Спросили VITALO AI о совместимости',
   compat_ai_cached: 'Получили готовый ответ VITALO AI',
