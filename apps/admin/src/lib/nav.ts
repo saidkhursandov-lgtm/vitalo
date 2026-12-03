@@ -81,10 +81,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/promo-codes', label: 'Промокоды', permission: 'promo.view' },
       // 4.3: doctor's sets with their own discount — admin only (the margin shows purchase costs)
       { to: '/bundles', label: 'Сеты от врача', permission: 'bundles.manage' },
-      // 3.2: messages to customers with «Получать акции и новости» — admin and marketer
+      // 3.2: messages to customers with «Получать акции и новости» — admin and marketer; tab «Статьи «О здоровье»»
       { to: '/promo', label: 'Рассылки', permission: 'promo.send' },
-      // «О здоровье»: health articles with photos for the Mini App — admin and marketer
-      { to: '/articles', label: 'Статьи', permission: 'marketing.content' },
     ],
   },
   {

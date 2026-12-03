@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Badge, ErrorBox, Field, Help, Loading, PageHead } from '../components/ui';
+
+const editPath = (id: string) => `/promo/articles/${id}`;
+const LIST = '/promo?tab=articles';
 import { api } from '../lib/api';
 import { dateTime } from '../lib/format';
 
@@ -31,26 +34,25 @@ const STATUS: Record<Status, [string, 'ok' | 'neutral' | 'info']> = {
   archived: ['В архиве', 'neutral'],
 };
 
-/** «О здоровье»: the list of articles; a new one starts as a draft and opens in the editor. */
-export function Articles() {
+/** «Рассылки» → «Статьи «О здоровье»»: the list of articles; a new one starts as a draft and opens in the editor. */
+export function ArticlesTab() {
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const q = useQuery({ queryKey: ['articles'], queryFn: () => api<{ items: Article[] }>('/staff/articles') });
   const create = useMutation({
     mutationFn: () => api<Article>('/staff/articles', { method: 'POST', body: { title_ru: title.trim() } }),
-    onSuccess: (a) => navigate(`/articles/${a.id}`),
+    onSuccess: (a) => navigate(editPath(a.id)),
   });
   function submit(e: FormEvent) {
     e.preventDefault();
     if (title.trim().length >= 2) create.mutate();
   }
   return (
-    <div className="pad">
-      <PageHead title="Статьи «О здоровье»" />
+    <>
       <Help id="articles">
         Статьи видят покупатели в Mini App: «Уведомления» → вкладка «О здоровье» (UZ — «Salomatlik haqida»). Статья состоит из абзацев и фото с подписями.
         Пока статья — черновик, её никто не видит. Удалить статью нельзя — только убрать в архив. Чтобы сообщить подписчикам о новой статье, откройте её и
-        нажмите «Сообщить подписчикам».
+        нажмите «Сообщить подписчикам» — откроется вкладка «Сообщения» с готовой ссылкой на статью.
       </Help>
       <section className="card">
         <form className="article-new" onSubmit={submit}>
@@ -89,7 +91,7 @@ export function Articles() {
                     <td>
                       <div className="article-row">
                         {a.cover_url ? <img src={a.cover_url} alt="" className="article-thumb" /> : <span className="article-thumb article-thumb-empty" />}
-                        <Link to={`/articles/${a.id}`}>{a.title_ru}</Link>
+                        <Link to={editPath(a.id)}>{a.title_ru}</Link>
                       </div>
                     </td>
                     <td>
@@ -104,7 +106,7 @@ export function Articles() {
           </div>
         )}
       </section>
-    </div>
+    </>
   );
 }
 
@@ -181,8 +183,8 @@ export function ArticleEdit() {
       <PageHead
         title={
           <>
-            <Link to="/articles" className="muted small">
-              ← Статьи
+            <Link to={LIST} className="muted small">
+              ← Рассылки · Статьи
             </Link>
             <br />
             {d.title_ru || 'Статья'} <Badge tone={STATUS[d.status][1]}>{STATUS[d.status][0]}</Badge>

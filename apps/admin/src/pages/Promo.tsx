@@ -5,6 +5,8 @@ import { ErrorBox, Field, PageHead, Help } from '../components/ui';
 import { api, qs } from '../lib/api';
 import { dateTime } from '../lib/format';
 import { ProductPicker } from './Purchases';
+import { ArticlesTab } from './Articles';
+import { useTab } from '../lib/useTab';
 
 type LinkType = '' | 'product' | 'category' | 'brand' | 'article';
 type Segment = 'all' | 'bought' | 'waiting' | 'inactive';
@@ -48,7 +50,27 @@ const SEGMENTS: [Segment, string][] = [
  * Аудит 4.2: groups (bought / waiting for a product, no orders for N days), «Отправить себе», the history of sends.
  * Not sent from 22:00 to 08:00 (put off until the morning); the opt-out is checked again right before sending.
  */
+/** «Рассылки»: messages to customers and, on the second tab, health articles «О здоровье» for the Mini App. */
 export function Promo() {
+  const [tab, setTab] = useTab(['messages', 'articles'] as const, 'messages');
+  return (
+    <>
+      <PageHead title="Рассылки">
+        <div className="segmented">
+          <button className={tab === 'messages' ? 'is-on' : ''} onClick={() => setTab('messages')}>
+            Сообщения
+          </button>
+          <button className={tab === 'articles' ? 'is-on' : ''} onClick={() => setTab('articles')}>
+            Статьи «О здоровье»
+          </button>
+        </div>
+      </PageHead>
+      {tab === 'messages' ? <PromoMessages /> : <ArticlesTab />}
+    </>
+  );
+}
+
+function PromoMessages() {
   const client = useQueryClient();
   // «Статьи» → «Сообщить подписчикам» opens this page with the article filled in
   const [params] = useSearchParams();
@@ -105,7 +127,6 @@ export function Promo() {
 
   return (
     <>
-      <PageHead title="Рассылки" />
       <section className="card">
         <Help id="promo">
           Сообщение придёт в бот и в «Уведомления» Mini App только клиентам, у которых включено «Получать акции и новости». С 22:00 до 08:00 по Ташкенту

@@ -25,7 +25,6 @@ const CrossBorder = page(() => import('./pages/CrossBorder'), 'CrossBorder');
 const CrossBorderBatch = page(() => import('./pages/CrossBorder'), 'CrossBorderBatch');
 const AiAnalyst = page(() => import('./pages/AiAnalyst'), 'AiAnalyst');
 const Promo = page(() => import('./pages/Promo'), 'Promo');
-const Articles = page(() => import('./pages/Articles'), 'Articles');
 const ArticleEdit = page(() => import('./pages/Articles'), 'ArticleEdit');
 const PromoCodes = page(() => import('./pages/PromoCodes'), 'PromoCodes');
 const Storefront = page(() => import('./pages/Storefront'), 'Storefront');
@@ -94,8 +93,7 @@ export function App() {
         <Route path="customers/:id" element={<Guard perm="customers.view"><CustomerDetail /></Guard>} />
         <Route path="waitlist" element={<Guard perm="customers.view"><Waitlist /></Guard>} />
         <Route path="promo" element={<Guard perm="promo.send"><Promo /></Guard>} />
-        <Route path="articles" element={<Guard perm="marketing.content"><Articles /></Guard>} />
-        <Route path="articles/:id" element={<Guard perm="marketing.content"><ArticleEdit /></Guard>} />
+        <Route path="promo/articles/:id" element={<Guard perm="marketing.content"><ArticleEdit /></Guard>} />
         <Route path="promo-codes" element={<Guard perm="promo.view"><PromoCodes /></Guard>} />
         <Route path="storefront" element={<Guard perm="marketing.content"><Storefront /></Guard>} />
         <Route path="ads" element={<Guard perm="dashboard.view"><Ads /></Guard>} />

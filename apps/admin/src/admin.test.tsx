@@ -49,7 +49,7 @@ describe('menu in 7 groups (генплан, этап 2)', () => {
     expect(at('/compat?tab=substances')).toBe('База знаний AI');
     expect(at('/compat?tab=answered')).toBe('Вопросы о совместимости');
     expect(at('/finance?tab=tax')).toBe('Финансы');
-    expect(all.length).toBeLessThanOrEqual(30); // 3.10-Б: + «Отзывы», 3.10-В: + «Возвраты», 4.3: + «Сеты от врача», #180: + «Реклама», + «Статьи»
+    expect(all.length).toBeLessThanOrEqual(29); // 3.10-Б: + «Отзывы», 3.10-В: + «Возвраты», 4.3: + «Сеты от врача», #180: + «Реклама»
   });
 });
 
@@ -69,7 +69,7 @@ describe('menu by role', () => {
   });
 
   it('marketer: dashboard, products, «Витрина», «Акции» (3.7), «Промокоды» (3.3) and «Рассылки» (3.2)', () => {
-    expect(labels('marketer')).toEqual(['Дашборд', 'Товары', 'Витрина', 'Реклама', 'Акции', 'Промокоды', 'Рассылки', 'Статьи']);
+    expect(labels('marketer')).toEqual(['Дашборд', 'Товары', 'Витрина', 'Реклама', 'Акции', 'Промокоды', 'Рассылки']);
     for (const role of ['warehouse', 'manager']) expect(labels(role)).not.toContain('Рассылки');
     expect(labels('warehouse')).not.toContain('Акции');
   });
