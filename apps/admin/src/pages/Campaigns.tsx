@@ -5,6 +5,7 @@ import { api, ApiError, errorText } from '../lib/api';
 import { useSession } from '../lib/auth';
 import { useSearchParams } from 'react-router-dom';
 import { money } from '../lib/format';
+import { checkPicture } from './settings/Banners';
 
 export type Skin = 'none' | 'black_friday' | 'eleven_eleven' | 'sale';
 type State = 'running' | 'scheduled' | 'ended' | 'disabled';
@@ -22,6 +23,9 @@ export interface Campaign {
   active: boolean;
   notify_start: boolean;
   start_notified_at: string | null;
+  /** «Свой баннер акции» for the home carousel; none — the template slide */
+  banner_ru_url?: string | null;
+  banner_uz_url?: string | null;
   state: State;
   products_count?: number;
   orders?: number;
@@ -111,7 +115,9 @@ export function Campaigns() {
   // аудит 4.9: «В акцию» from the stale products in «Аналитике» — a new campaign with this product
   const [params, setParams] = useSearchParams();
   const startWith = manage ? params.get('product') : null;
-  const [editing, setEditing] = useState<Campaign | 'new' | null>(startWith ? 'new' : null);
+  // «Витрина → Баннеры акций» opens a sale here to change its picture
+  const editId = params.get('edit');
+  const [editing, setEditing] = useState<Campaign | { id: string } | 'new' | null>(startWith ? 'new' : editId ? { id: editId } : null);
   return (
     <>
       <PageHead title="Акции">
@@ -183,11 +189,88 @@ export function Campaigns() {
           startWith={editing === 'new' ? startWith : null}
           onClose={() => {
             setEditing(null);
-            if (startWith) setParams({}, { replace: true });
+            if (startWith || editId) setParams({}, { replace: true });
           }}
         />
       )}
     </>
+  );
+}
+
+/**
+ * «Баннер на главной»: the sale's own picture (RU / UZ, 3:1). Uploaded at once, apart from «Сохранить»; a new sale
+ * gets it after the first save. No picture — the shop draws the slide from the template, as before.
+ */
+function CampaignBannerField({ campaign, manage, onChanged }: { campaign: (Campaign & { items: Item[] }) | null; manage: boolean; onChanged: () => void }) {
+  const client = useQueryClient();
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const image = useMutation({
+    mutationFn: ({ lang, file }: { lang: 'ru' | 'uz'; file: File | null }) => {
+      const path = `/staff/campaigns/${campaign!.id}/banner/${lang}`;
+      if (!file) return api(path, { method: 'DELETE' });
+      const form = new FormData();
+      form.append('file', file);
+      return api(path, { method: 'POST', form });
+    },
+    onSuccess: (data) => {
+      client.setQueryData(['campaigns', campaign!.id], data);
+      onChanged();
+    },
+  });
+  async function pick(lang: 'ru' | 'uz', file: File | undefined) {
+    if (!file) return;
+    setWarnings(await checkPicture(file));
+    image.mutate({ lang, file });
+  }
+  return (
+    <fieldset className="picker camp-banner">
+      <legend>Баннер на главной</legend>
+      {!campaign ? (
+        <p className="muted small">Сохраните акцию — после этого можно загрузить свою картинку баннера. Без картинки баннер рисуется по шаблону.</p>
+      ) : (
+        <>
+          <p className="muted small">
+            {campaign.banner_ru_url || campaign.banner_uz_url
+              ? 'Пока акция идёт, на главной показывается эта картинка. Нажатие открывает все товары акции.'
+              : 'Своей картинки нет — магазин рисует баннер по шаблону (название, «до −X%», обратный отсчёт). Загрузите картинку, чтобы показывать её вместо шаблона.'}
+          </p>
+          <div className="banner-images">
+            {(['ru', 'uz'] as const).map((lang) => {
+              const url = lang === 'ru' ? campaign.banner_ru_url : campaign.banner_uz_url;
+              const other = lang === 'ru' ? campaign.banner_uz_url : campaign.banner_ru_url;
+              return (
+                <div key={lang} className="banner-image">
+                  <span className="small strong">Картинка {lang.toUpperCase()}</span>
+                  <div className="banner-preview">
+                    {url ? <img src={url} alt="" /> : <span className="muted small">{other ? `Нет — покажется картинка ${lang === 'ru' ? 'UZ' : 'RU'}` : 'Нет — баннер по шаблону'}</span>}
+                  </div>
+                  {manage && (
+                    <div className="banner-image-actions">
+                      <label className="btn btn-sm btn-ghost">
+                        {url ? 'Заменить' : 'Загрузить'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={image.isPending} onChange={(e) => void pick(lang, e.target.files?.[0])} />
+                      </label>
+                      {url && (
+                        <button type="button" className="btn btn-sm btn-ghost text-bad" disabled={image.isPending} onClick={() => image.mutate({ lang, file: null })}>
+                          Убрать
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="muted small">1200×400 px (3:1), JPG/PNG/WebP, до 1 МБ. Если загружена только одна, она показывается на обоих языках. Картинка сохраняется сразу.</p>
+          {warnings.map((w) => (
+            <div key={w} className="alert alert-warn">
+              {w}
+            </div>
+          ))}
+          <ErrorBox error={image.error} />
+        </>
+      )}
+    </fieldset>
   );
 }
 
@@ -368,6 +451,8 @@ function CampaignForm({ campaign, manage, startWith, onClose }: { campaign: (Cam
           <CardPreview skin={f.skin} title={f.title_ru} item={first} />
         </div>
       </div>
+
+      <CampaignBannerField campaign={campaign} manage={manage} onChanged={refresh} />
 
       <fieldset className="picker">
         <legend>Товары ({items.length})</legend>

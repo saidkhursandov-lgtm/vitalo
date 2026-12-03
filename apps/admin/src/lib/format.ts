@@ -260,6 +260,8 @@ export const AUDIT_ACTION: Record<string, string> = {
   'test_flag.set': 'Изменена отметка «тестовая запись»',
   'campaign.enabled': 'Акция включена',
   'campaign.disabled': 'Акция выключена',
+  'campaign.banner_uploaded': 'Загружена картинка баннера акции',
+  'campaign.banner_removed': 'Убрана картинка баннера акции',
   'promo_code.enabled': 'Промокод включён',
   'promo_code.disabled': 'Промокод выключен',
   'order.cod_confirmed': 'Заказ с оплатой при получении подтверждён',

@@ -93,6 +93,38 @@ export class AdminBannersService {
     return out;
   }
 
+  /**
+   * «Баннеры акций»: running and coming switched-on sales — each is the first slide of the home carousel while it runs.
+   * Shown in «Витрина → Баннеры» for reference; the picture is changed in «Акции» (no picture — the template slide).
+   * Taps over the last 30 days come from «campaign_banner_click».
+   */
+  async campaigns(now = new Date()) {
+    const rows = await this.prisma.promotions.findMany({
+      where: { kind: 'campaign', status: 'active', end_at: { gt: now } },
+      select: { id: true, name: true, title_ru: true, title_uz: true, skin: true, start_at: true, end_at: true, open_ended: true, banner_ru_url: true, banner_uz_url: true },
+      orderBy: [{ start_at: 'asc' }, { end_at: 'asc' }],
+    });
+    if (!rows.length) return [];
+    const since = new Date(now.getTime() - 30 * 86_400_000);
+    const clicks = await this.prisma.$queryRaw<{ id: string; n: bigint }[]>`
+      SELECT props->>'campaign_id' AS id, COUNT(*) AS n
+      FROM analytics_events
+      WHERE event = 'campaign_banner_click' AND created_at >= ${since} AND props ? 'campaign_id'
+      GROUP BY 1`;
+    return rows.map((p) => ({
+      id: p.id,
+      title_ru: p.title_ru ?? p.name,
+      title_uz: p.title_uz,
+      skin: p.skin ?? 'none',
+      start_at: p.start_at,
+      end_at: p.open_ended ? null : p.end_at,
+      running: p.start_at <= now,
+      image_ru_url: p.banner_ru_url,
+      image_uz_url: p.banner_uz_url,
+      clicks: Number(clicks.find((c) => c.id === p.id)?.n ?? 0),
+    }));
+  }
+
   private async get(id: string): Promise<home_banners> {
     const b = await this.prisma.home_banners.findUnique({ where: { id } });
     if (!b) throw new NotFoundException('Banner not found');
@@ -215,8 +247,9 @@ export class AdminBannersController {
 
   @Get()
   list() {
-    return Promise.all([this.banners.list(), this.banners.stats()]).then(([items, stats]) => ({
+    return Promise.all([this.banners.list(), this.banners.stats(), this.banners.campaigns()]).then(([items, stats, campaigns]) => ({
       items: items.map((b) => ({ ...b, stats: stats.get(b.id) ?? { views: 0, clicks: 0 } })),
+      campaigns,
       max: MAX_BANNERS,
       recommended: { width: BANNER_WIDTH, height: BANNER_HEIGHT },
     }));

@@ -1995,6 +1995,11 @@ model promotions {
   open_ended         Boolean             @default(false)
   notify_start       Boolean             @default(false)
   start_notified_at  DateTime?
+  /// a sale's own picture for the home carousel (RU and/or UZ, 3:1, WebP + JPEG); none — the slide is drawn from the template
+  banner_ru_url      String?
+  banner_ru_jpeg     String?
+  banner_uz_url      String?
+  banner_uz_jpeg     String?
   created_at         DateTime            @default(now())
   updated_at         DateTime            @default(now()) @updatedAt
   targets            promotion_targets[]

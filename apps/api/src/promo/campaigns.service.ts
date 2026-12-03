@@ -32,7 +32,24 @@ export interface ShopCampaignSummary {
   ends_at: Date | null;
   max_discount_pct: number;
   products_count: number;
+  /** the sale's own banner pictures (none — the home slide is drawn from the template) */
+  images?: CampaignBannerImages;
 }
+
+/** «Свой баннер акции»: RU and/or UZ picture (WebP + JPEG); the same column names as home_banners, so bannerImage() picks the language. */
+export interface CampaignBannerImages {
+  image_ru_url: string | null;
+  image_ru_jpeg: string | null;
+  image_uz_url: string | null;
+  image_uz_jpeg: string | null;
+}
+
+export const campaignImages = (p: { banner_ru_url: string | null; banner_ru_jpeg: string | null; banner_uz_url: string | null; banner_uz_jpeg: string | null }): CampaignBannerImages => ({
+  image_ru_url: p.banner_ru_url,
+  image_ru_jpeg: p.banner_ru_jpeg,
+  image_uz_url: p.banner_uz_url,
+  image_uz_jpeg: p.banner_uz_jpeg,
+});
 
 const RUNNING = (now: Date) => ({ kind: 'campaign' as const, status: 'active' as const, start_at: { lte: now }, end_at: { gt: now } });
 
@@ -132,7 +149,7 @@ export class CampaignsService {
       const mine = [...map.values()].filter((c) => c.campaign.id === p.id);
       if (!mine.length) return [];
       const c = mine[0].campaign;
-      return [{ id: p.id, slug: c.slug, skin: c.skin, title_ru: c.title_ru, title_uz: c.title_uz, ends_at: c.ends_at, max_discount_pct: Math.max(...mine.map((m) => m.discount_pct)), products_count: mine.length }];
+      return [{ id: p.id, slug: c.slug, skin: c.skin, title_ru: c.title_ru, title_uz: c.title_uz, ends_at: c.ends_at, max_discount_pct: Math.max(...mine.map((m) => m.discount_pct)), products_count: mine.length, images: campaignImages(p) }];
     });
   }
 
@@ -144,7 +161,8 @@ export class CampaignsService {
     const items = (await this.decorate(products.map(toProductListItem), this.prisma, now))
       .filter((i) => i.campaign?.id === p.id)
       .sort((a, b) => Number(b.in_stock) - Number(a.in_stock) || b.campaign!.discount_pct - a.campaign!.discount_pct || a.price_uzs - b.price_uzs);
-    const summary = (await this.shopList(now)).find((s) => s.id === p.id);
+    const found = (await this.shopList(now)).find((s) => s.id === p.id);
+    const summary = found && (({ images: _images, ...c }) => c)(found);
     return {
       campaign: summary ?? { id: p.id, slug, skin: (p.skin ?? 'none') as CampaignSkinCode, title_ru: p.title_ru ?? p.name, title_uz: p.title_uz, ends_at: p.open_ended ? null : p.end_at, max_discount_pct: 0, products_count: 0 },
       items,
@@ -213,8 +231,8 @@ export class CampaignsController {
 
   /** Running sales (the home slides): title, skin, end, max %, number of products. */
   @Get()
-  list() {
-    return this.campaigns.shopList();
+  async list() {
+    return (await this.campaigns.shopList()).map(({ images: _images, ...c }) => c);
   }
 
   @Get(':slug')

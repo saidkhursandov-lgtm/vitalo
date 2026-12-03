@@ -159,6 +159,21 @@ describe('3.7 countdown and the home slide', () => {
     expect(events('home_banner_view')).toHaveLength(1); // not again in the same session
   });
 
+  it('«свой баннер акции»: with a picture the slide shows it (still leads to the sale page, still campaign_banner_click)', async () => {
+    const own: ShopBanner[] = [{ ...banners[0], image_url: '/sale.webp', image_jpeg_url: '/sale.jpg' }];
+    const { container } = show('ru', <HomeCarousel firstOrderFree={false} freeFromUzs={null} banners={own} />);
+    const first = container.querySelector('.hero-track > *')!;
+    expect(first.className).toContain('hero-image');
+    expect(first.className).not.toContain('sale-slide');
+    expect(first.getAttribute('href')).toBe('/campaign/black-friday');
+    expect(first.querySelector('source')!.getAttribute('srcset')).toBe('/sale.webp');
+    expect(first.querySelector('img')!.getAttribute('src')).toBe('/sale.jpg');
+    expect(first.querySelector('img')!.getAttribute('alt')).toBe('Чёрная пятница');
+    expect(first.textContent).not.toContain('До конца');
+    fireEvent.click(first);
+    await waitFor(() => expect(events('campaign_banner_click')).toHaveLength(1));
+  });
+
   it('Uzbek slide: «Tugashiga», UZ title', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(new Date(ENDS).getTime() - 26 * 60 * 60_000));

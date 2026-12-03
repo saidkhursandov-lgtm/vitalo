@@ -1,13 +1,18 @@
-import { Body, Controller, Get, HttpCode, Injectable, NotFoundException, Param, ParseUUIDPipe, Post, Put, UnprocessableEntityException, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Inject, Injectable, NotFoundException, Param, ParseUUIDPipe, Post, Put, UnprocessableEntityException, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { memoryStorage } from 'multer';
+import { storeBannerImage, type BannerLang } from '../banners/banners';
 import { uniqueSlug } from '../catalog/brand-names';
 import { PrismaService } from '../prisma/prisma.service';
 import { CAMPAIGN_SKINS, campaignState, CampaignSkinCode, checkTarget, OPEN_END, periodsOverlap, TargetProblem } from '../promo/campaigns';
 import { purchaseCosts } from '../promo/purchase-costs';
 import { SettingsService } from '../settings/settings.service';
+import { FILE_STORAGE, type FileStorage } from '../storage/file-storage';
+import { detectImage, MAX_PHOTO_BYTES } from './admin-products';
 import { AuditService } from './audit.service';
 import { CurrentStaff, RequirePermission, StaffContext, StaffGuard } from './staff-auth';
 
@@ -67,6 +72,7 @@ export class AdminCampaignsService {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
   async list() {
@@ -205,6 +211,39 @@ export class AdminCampaignsService {
     return this.get(id);
   }
 
+  /**
+   * «Свой баннер акции»: the picture for the home carousel (RU or UZ), 1200 × 400 (3:1), stored as WebP + JPEG like
+   * the home banners. If only one is uploaded it is shown in both languages; none — the slide is drawn from the template.
+   */
+  async uploadBanner(staffId: string, id: string, lang: BannerLang, file: Pick<Express.Multer.File, 'buffer'> | undefined) {
+    const before = await this.prisma.promotions.findFirst({ where: { id, kind: 'campaign' } });
+    if (!before) throw new NotFoundException('Campaign not found');
+    if (!file) throw new BadRequestException({ code: 'FILE_REQUIRED', message: 'Send the image in the "file" field' });
+    if (!detectImage(file.buffer)) throw new BadRequestException({ code: 'UNSUPPORTED_IMAGE', message: 'Только JPG, PNG или WebP' });
+    const stored = await storeBannerImage(this.storage, id, lang, file.buffer).catch(() => {
+      throw new BadRequestException({ code: 'UNSUPPORTED_IMAGE', message: 'Картинку не удалось прочитать' });
+    });
+    const [urlField, jpegField] = bannerFields(lang);
+    await this.prisma.promotions.update({ where: { id }, data: { [urlField]: stored.url, [jpegField]: stored.jpeg } });
+    await this.removeFiles(before[urlField], before[jpegField]);
+    await this.audit.log({ staffId, action: 'campaign.banner_uploaded', entityType: 'promotion', entityId: id, after: { lang, url: stored.url } });
+    return this.get(id);
+  }
+
+  async removeBanner(staffId: string, id: string, lang: BannerLang) {
+    const before = await this.prisma.promotions.findFirst({ where: { id, kind: 'campaign' } });
+    if (!before) throw new NotFoundException('Campaign not found');
+    const [urlField, jpegField] = bannerFields(lang);
+    await this.prisma.promotions.update({ where: { id }, data: { [urlField]: null, [jpegField]: null } });
+    await this.removeFiles(before[urlField], before[jpegField]);
+    await this.audit.log({ staffId, action: 'campaign.banner_removed', entityType: 'promotion', entityId: id, before: { lang, url: before[urlField] } });
+    return this.get(id);
+  }
+
+  private async removeFiles(...urls: (string | null)[]) {
+    for (const u of urls) if (u) await this.storage.remove(u).catch(() => undefined);
+  }
+
   private validate(dto: CampaignDto) {
     if (!dto.open_ended && !dto.end_at) throw new UnprocessableEntityException({ code: 'BAD_DATES', message: 'Укажите дату окончания или отметьте «Без даты окончания»' });
     const { start, end } = period(dto);
@@ -266,9 +305,18 @@ export class AdminCampaignsService {
       active: p.status === 'active',
       notify_start: p.notify_start,
       start_notified_at: p.start_notified_at,
+      banner_ru_url: p.banner_ru_url,
+      banner_uz_url: p.banner_uz_url,
       created_at: p.created_at,
     };
   }
+}
+
+const bannerFields = (lang: BannerLang) => (lang === 'uz' ? (['banner_uz_url', 'banner_uz_jpeg'] as const) : (['banner_ru_url', 'banner_ru_jpeg'] as const));
+
+function parseLang(lang: string): BannerLang {
+  if (lang !== 'ru' && lang !== 'uz') throw new BadRequestException({ code: 'BAD_LANG', message: 'Language is ru or uz' });
+  return lang;
 }
 
 function period(dto: Pick<CampaignDto, 'start_at' | 'end_at' | 'open_ended'>) {
@@ -325,6 +373,22 @@ export class AdminCampaignsController {
   @RequirePermission('promo.manage')
   update(@CurrentStaff() me: StaffContext, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: CampaignDto) {
     return this.campaigns.update(me.staff.id, id, dto);
+  }
+
+  /** «Свой баннер акции»: RU or UZ picture for the home carousel (the template slide while there is none). */
+  @Post(':id/banner/:lang')
+  @RequirePermission('promo.manage')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES, files: 1 } }))
+  uploadBanner(@CurrentStaff() me: StaffContext, @Param('id', new ParseUUIDPipe()) id: string, @Param('lang') lang: string, @UploadedFile() file?: Express.Multer.File) {
+    return this.campaigns.uploadBanner(me.staff.id, id, parseLang(lang), file);
+  }
+
+  @Delete(':id/banner/:lang')
+  @RequirePermission('promo.manage')
+  removeBanner(@CurrentStaff() me: StaffContext, @Param('id', new ParseUUIDPipe()) id: string, @Param('lang') lang: string) {
+    return this.campaigns.removeBanner(me.staff.id, id, parseLang(lang));
   }
 
   @Post(':id/status')
