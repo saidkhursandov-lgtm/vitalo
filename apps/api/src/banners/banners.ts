@@ -49,6 +49,16 @@ export function isShown(b: home_banners, now: Date): boolean {
   return b.kind !== 'image' || !!(b.image_ru_url || b.image_uz_url);
 }
 
+/**
+ * 3.7 + «свой баннер акции»: a running sale is the first slide. With its own picture (RU / UZ) the shop shows the picture,
+ * otherwise it draws the slide from the template (skin, title, «до −X%», countdown).
+ */
+export function campaignShopBanner(c: ShopCampaignSummary, lang: BannerLang): ShopBanner {
+  const { images, ...campaign } = c;
+  const img = images ? bannerImage(images, lang) : null;
+  return { id: `campaign-${c.id}`, kind: 'campaign', image_url: img?.url ?? null, image_jpeg_url: img?.jpeg ?? null, link: { type: 'campaign', value: c.slug }, campaign };
+}
+
 export function toShopBanner(b: home_banners, lang: BannerLang): ShopBanner {
   const img = b.kind === 'image' ? bannerImage(b, lang) : null;
   return {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { money } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { track as trackEvent } from '../lib/analytics';
-import { CampaignSlideBody } from './Campaign';
+import { CampaignSlideBody, saleTitle } from './Campaign';
 import type { HomeContent, Lang, LocalizedText, ShopBanner, ShopInfo } from '../lib/types';
 import { generalTerms } from './Delivery';
 import { BadgeIcon, SupportIcon, TRUST_ICONS } from './Icons';
@@ -71,20 +71,24 @@ export function HomeCarousel({
   const [touched, setTouched] = useState(false);
   const slides = banners.flatMap((b) => {
     const href = bannerHref(b.link);
+    const picture = (url: string, alt = '') => (
+      <picture>
+        <source srcSet={url} type="image/webp" />
+        <img src={b.image_jpeg_url ?? url} alt={alt} width={1200} height={400} decoding="async" />
+      </picture>
+    );
     if (b.kind === 'campaign') {
       if (!b.campaign) return [];
       const c = b.campaign;
-      return [{ key: b.id, className: `hero-slide sale-slide sale-slide-${c.skin}`, href: href ?? `/campaign/${c.slug}`, body: <CampaignSlideBody campaign={c} />, campaignId: c.id }];
+      // the sale's own picture from the admin panel; without it — the slide drawn from the template
+      if (b.image_url) {
+        return [{ key: b.id, className: 'hero-slide hero-image', href: href ?? `/campaign/${c.slug}`, body: picture(b.image_url, saleTitle(c, lang)), campaignId: c.id as string | undefined }];
+      }
+      return [{ key: b.id, className: `hero-slide sale-slide sale-slide-${c.skin}`, href: href ?? `/campaign/${c.slug}`, body: <CampaignSlideBody campaign={c} />, campaignId: c.id as string | undefined }];
     }
     if (b.kind === 'image') {
       if (!b.image_url) return [];
-      const picture = (
-        <picture>
-          <source srcSet={b.image_url} type="image/webp" />
-          <img src={b.image_jpeg_url ?? b.image_url} alt="" width={1200} height={400} decoding="async" />
-        </picture>
-      );
-      return [{ key: b.id, className: 'hero-slide hero-image', href, body: picture, campaignId: undefined as string | undefined }];
+      return [{ key: b.id, className: 'hero-slide hero-image', href, body: picture(b.image_url), campaignId: undefined as string | undefined }];
     }
     // 3.8: «Соберите свой сет в корзине…» — to the catalog
     if (b.kind === 'ai') {

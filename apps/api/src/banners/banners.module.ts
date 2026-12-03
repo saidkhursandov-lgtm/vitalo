@@ -3,7 +3,7 @@ import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { CampaignsService } from '../promo/campaigns.service';
 import { PromoModule } from '../promo/promo.module';
-import { isShown, MAX_BANNERS, toShopBanner, type BannerLang, type ShopBanner } from './banners';
+import { campaignShopBanner, isShown, MAX_BANNERS, toShopBanner, type BannerLang, type ShopBanner } from './banners';
 
 @Injectable()
 export class BannersService {
@@ -15,10 +15,11 @@ export class BannersService {
   /**
    * What the home screen shows now, in order; an empty list = no banner block at all.
    * 3.7: running sales come first (the soonest end first); they do not count against the 5 banners.
+   * A sale with its own picture shows the picture, otherwise the template slide.
    */
   async forShop(lang: BannerLang, now = new Date()): Promise<ShopBanner[]> {
     const rows = await this.prisma.home_banners.findMany({ orderBy: [{ sort_order: 'asc' }, { created_at: 'asc' }] });
-    const sales: ShopBanner[] = (await this.campaigns.shopList(now)).map((c) => ({ id: `campaign-${c.id}`, kind: 'campaign', image_url: null, image_jpeg_url: null, link: { type: 'campaign', value: c.slug }, campaign: c }));
+    const sales: ShopBanner[] = (await this.campaigns.shopList(now)).map((c) => campaignShopBanner(c, lang));
     return [
       ...sales,
       ...rows

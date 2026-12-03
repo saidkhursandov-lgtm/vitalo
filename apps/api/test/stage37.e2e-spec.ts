@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import sharp from 'sharp';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { CampaignsService } from '../src/promo/campaigns.service';
@@ -228,6 +229,40 @@ describe('Stage 3.7 campaigns (e2e)', () => {
       // the list counts the order
       const list = (await http().get('/api/staff/campaigns').set(bearer(manager)).expect(200)).body;
       expect(list.find((x: { id: string }) => x.id === c.id)).toMatchObject({ orders: 1, discount_total_uzs: 60_000, state: 'disabled' });
+    });
+  });
+
+  describe('«Свой баннер акции»', () => {
+    it('no picture — template slide; RU / UZ picture replaces it; admin «Баннеры» lists the sale; manager cannot upload', async () => {
+      const png = await sharp({ create: { width: 1500, height: 500, channels: 3, background: '#002d62' } }).png().toBuffer();
+      const p = await product(100_000, 40_000);
+      const c = (await create(body([{ product_id: p.id, discount_pct: 20 }])).expect(201)).body;
+      expect(c).toMatchObject({ banner_ru_url: null, banner_uz_url: null });
+      type Slide = { id: string; kind: string; image_url: string | null; image_jpeg_url: string | null; campaign?: Record<string, unknown> };
+      const slide = async (lang: 'ru' | 'uz') => ((await http().get(`/api/catalog/banners?lang=${lang}`).expect(200)).body as Slide[]).find((b) => b.id === `campaign-${c.id}`);
+      expect(await slide('ru')).toMatchObject({ kind: 'campaign', image_url: null, campaign: { id: c.id, max_discount_pct: 20 } });
+      expect((await slide('ru'))!.campaign).not.toHaveProperty('images');
+
+      const upload = (lang: 'ru' | 'uz', as = admin) => http().post(`/api/staff/campaigns/${c.id}/banner/${lang}`).set(bearer(as)).attach('file', png, 'banner.png');
+      await upload('ru', manager).expect(403);
+      const ru = (await upload('ru', marketer).expect(201)).body;
+      expect(ru.banner_ru_url).toMatch(/\.webp$/);
+      const meta = await sharp((await http().get(ru.banner_ru_url).expect(200)).body as Buffer).metadata();
+      expect([meta.width, meta.height]).toEqual([1200, 400]);
+      // only RU: both languages show it
+      expect(await slide('uz')).toMatchObject({ kind: 'campaign', image_url: ru.banner_ru_url, image_jpeg_url: expect.stringMatching(/\.jpg$/) });
+      const uz = (await upload('uz').expect(201)).body;
+      expect((await slide('uz'))!.image_url).toBe(uz.banner_uz_url);
+      expect((await slide('ru'))!.image_url).toBe(ru.banner_ru_url);
+
+      const admin_list = (await http().get('/api/staff/settings/banners').set(bearer(marketer)).expect(200)).body;
+      expect(admin_list.campaigns.find((x: { id: string }) => x.id === c.id)).toMatchObject({ running: true, image_ru_url: ru.banner_ru_url, image_uz_url: uz.banner_uz_url, clicks: 0 });
+
+      await http().post(`/api/staff/campaigns/${c.id}/banner/ru`).set(bearer(admin)).attach('file', Buffer.from('not an image'), 'x.png').expect(400);
+      await http().delete(`/api/staff/campaigns/${c.id}/banner/uz`).set(bearer(admin)).expect(200);
+      await http().delete(`/api/staff/campaigns/${c.id}/banner/ru`).set(bearer(admin)).expect(200);
+      expect(await slide('ru')).toMatchObject({ kind: 'campaign', image_url: null });
+      await http().post(`/api/staff/campaigns/${c.id}/status`).set(bearer(admin)).send({ active: false }).expect(200);
     });
   });
 

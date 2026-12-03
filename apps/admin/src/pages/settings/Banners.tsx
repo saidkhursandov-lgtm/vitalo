@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge, ErrorBox, Loading } from '../../components/ui';
 import { api } from '../../lib/api';
 
@@ -20,8 +21,22 @@ interface Banner {
   starts_at: string | null;
   ends_at: string | null;
 }
+/** A switched-on sale that runs now or later: its slide comes first on the home screen while it runs. */
+interface CampaignBanner {
+  id: string;
+  title_ru: string;
+  title_uz: string | null;
+  skin: string;
+  start_at: string;
+  end_at: string | null;
+  running: boolean;
+  image_ru_url: string | null;
+  image_uz_url: string | null;
+  clicks: number;
+}
 interface BannerList {
   items: Banner[];
+  campaigns?: CampaignBanner[];
   max: number;
   recommended: { width: number; height: number };
 }
@@ -47,7 +62,7 @@ const toDay = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() + 
 const fromDay = (day: string, end: boolean) => (day ? new Date(`${day}T${end ? '23:59:59' : '00:00:00'}+05:00`).toISOString() : null);
 
 /** Checks the picture before upload: 3:1 and up to 1 MB are recommendations, so only a warning (the server compresses anyway). */
-function checkPicture(file: File): Promise<string[]> {
+export function checkPicture(file: File): Promise<string[]> {
   return new Promise((resolve) => {
     const warnings: string[] = [];
     if (file.size > MAX_BYTES) warnings.push(`Файл ${(file.size / 1024 / 1024).toFixed(1)} МБ — больше 1 МБ. Сервер его сожмёт, но лучше загрузить меньше.`);
@@ -84,7 +99,7 @@ export function BannersSettings() {
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox error={q.error} onRetry={() => void q.refetch()} />;
-  const { items, max, recommended } = q.data;
+  const { items, max, recommended, campaigns = [] } = q.data;
   const move = (from: number, to: number) => {
     if (to < 0 || to >= items.length || from === to) return;
     const ids = items.map((b) => b.id);
@@ -105,6 +120,7 @@ export function BannersSettings() {
         До {max} баннеров, показываются по порядку сверху вниз (порядок — стрелками или перетаскиванием). Если все выключены, блока баннеров на
         главной нет. Картинка: пропорция 3:1, рекомендуемый размер {recommended.width}×{recommended.height} px, JPG/PNG/WebP, до 1 МБ.
       </p>
+      {campaigns.length > 0 && <CampaignBanners campaigns={campaigns} />}
       {items.length >= max && <div className="alert alert-info">Уже {max} баннеров — это максимум. Чтобы добавить новый, удалите картиночный баннер.</div>}
       <ErrorBox error={add.error ?? order.error} />
       <ol className="banner-list">
@@ -136,6 +152,49 @@ export function BannersSettings() {
         ))}
       </ol>
     </section>
+  );
+}
+
+const day = (iso: string) => toDay(iso).split('-').reverse().join('.');
+
+/**
+ * «Баннеры акций»: each running sale is the first slide of the home carousel (it does not count against the limit).
+ * Its own picture is uploaded in «Акции»; without one the shop draws the slide from the template.
+ */
+function CampaignBanners({ campaigns }: { campaigns: CampaignBanner[] }) {
+  return (
+    <div className="campaign-banners">
+      <h3>Баннеры акций</h3>
+      <p className="muted small">
+        Пока акция идёт, её баннер стоит первым на главной (в лимит баннеров не входит). Свою картинку загружают в акции; без картинки
+        магазин рисует баннер сам: название, «до −X%» и обратный отсчёт.
+      </p>
+      <ul className="banner-list">
+        {campaigns.map((c) => {
+          const url = c.image_ru_url ?? c.image_uz_url;
+          return (
+            <li key={c.id} className="banner-item">
+              <div className="banner-card">
+                <div className="banner-head">
+                  <strong>Акция «{c.title_ru}»</strong>
+                  {c.running ? <Badge tone="ok">Показывается</Badge> : <Badge tone="info">С {day(c.start_at)}</Badge>}
+                </div>
+                <p className="muted small">
+                  {c.end_at ? `До ${day(c.end_at)}` : 'Без даты окончания'} · нажатий за 30 дней: {c.clicks}
+                </p>
+                <div className="banner-preview">{url ? <img src={url} alt="" /> : <span className="muted small">Своей картинки нет — баннер по шаблону</span>}</div>
+                <div className="banner-actions">
+                  <Link className="btn btn-sm btn-ghost" to={`/campaigns?edit=${c.id}`}>
+                    {url ? 'Заменить картинку' : 'Загрузить свою картинку'}
+                  </Link>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <h3>Обычные баннеры</h3>
+    </div>
   );
 }
 
