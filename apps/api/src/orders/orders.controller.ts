@@ -52,7 +52,7 @@ export class OrdersController {
 
   @Get()
   list(@CurrentAuth() auth: AuthContext, @Query() q: ListOrdersQuery) {
-    return this.orders.list(auth.user.id, q.page);
+    return this.orders.list(auth.user.id, q.page, { scope: q.scope, q: q.q });
   }
 
   /** 3.2: the newest unfinished order for the plaque on the home screen, and how many more there are. */

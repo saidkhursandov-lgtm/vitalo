@@ -36,6 +36,12 @@ export class DeliveryController {
     return this.delivery.terms();
   }
 
+  /** Site page «Оплата и доставка»: price, free-delivery threshold and term for every region. */
+  @Get('tariffs')
+  tariffs() {
+    return this.delivery.publicTariffs();
+  }
+
   /** Home page: the free-delivery threshold and whether this customer's first order is free. */
   @Get('free-shipping')
   @UseGuards(SessionGuard)

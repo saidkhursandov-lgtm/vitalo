@@ -46,6 +46,9 @@ const isManualMethod = (code: string | undefined): code is ManualPaymentMethod =
   (MANUAL_PAYMENT_METHODS as readonly string[]).includes(code ?? '');
 
 const PAGE_SIZE = 20;
+/** Site tabs «Актуальные» and «Завершённые» (every status is in exactly one of them). */
+export const ACTIVE_ORDER_STATUSES = ['new', 'awaiting_payment', 'paid', 'picking', 'handed_to_delivery', 'in_transit'] as const;
+export const DONE_ORDER_STATUSES = ['delivered', 'cancelled', 'return'] as const;
 /** 3.2: unfinished orders for the home-screen plaque. */
 const ACTIVE_STATUSES: OrderStatus[] = ['new', 'awaiting_payment', 'paid', 'picking', 'handed_to_delivery', 'in_transit'];
 /** 3.2: the intake memo is shown once the order is paid (or confirmed for cash on delivery). */
@@ -222,9 +225,13 @@ export class OrdersService {
     }
   }
 
-  async list(userId: string, page: number) {
-    const where = { user_id: userId };
-    const [total, rows] = await this.prisma.$transaction([
+  async list(userId: string, page: number, filter: { scope?: 'all' | 'active' | 'done'; q?: string } = {}) {
+    const mine = { user_id: userId };
+    const scoped =
+      filter.scope === 'active' ? { ...mine, status: { in: [...ACTIVE_ORDER_STATUSES] } } : filter.scope === 'done' ? { ...mine, status: { in: [...DONE_ORDER_STATUSES] } } : mine;
+    const q = filter.q?.trim();
+    const where = q ? { ...scoped, order_number: { contains: q, mode: 'insensitive' as const } } : scoped;
+    const [total, rows, byStatus, delivered] = await this.prisma.$transaction([
       this.prisma.orders.count({ where }),
       this.prisma.orders.findMany({
         where,
@@ -234,10 +241,27 @@ export class OrdersService {
         include: {
           _count: { select: { items: true } },
           payments: { orderBy: { created_at: 'desc' }, include: { manual: true, method: { select: { code: true } } } },
-          items: { select: { source: true, arrived_at: true, cross_border_batch: { select: { stage: true } }, supplier: { select: SUPPLIER_TERMS_SELECT } } },
+          items: {
+            orderBy: { line_total_uzs: 'desc' },
+            select: {
+              source: true,
+              arrived_at: true,
+              cross_border_batch: { select: { stage: true } },
+              supplier: { select: SUPPLIER_TERMS_SELECT },
+              qty: true,
+              name_ru_snapshot: true,
+              product: { select: { id: true, name_ru: true, name_uz: true, short_name_ru: true, short_name_uz: true, media: listInclude.media } },
+            },
+          },
         },
       }),
+      // the tab counters and «Сумма доставленных» are for all the customer's orders, not the filtered page
+      this.prisma.orders.groupBy({ by: ['status'], where: mine, orderBy: { status: 'asc' }, _count: { _all: true } }),
+      this.prisma.orders.aggregate({ where: { ...mine, status: 'delivered' }, _sum: { total_uzs: true } }),
     ]);
+    const countOf = (list: readonly string[]) =>
+      byStatus.filter((r) => list.includes(r.status)).reduce((n, r) => n + ((r._count as { _all?: number })?._all ?? 0), 0);
+    const all = byStatus.reduce((n, r) => n + ((r._count as { _all?: number })?._all ?? 0), 0);
     return {
       items: rows.map((o) => ({
         id: o.id,
@@ -254,7 +278,19 @@ export class OrdersService {
         cross_border_stage: o.status === 'paid' ? crossBorderStageOf(o) : null,
         /** D-61: «Заказан в США» or «Заказан у поставщика» */
         cross_border_from: o.status === 'paid' ? cbMarkOf(o) : null,
+        /** site: up to 4 photos of the order's goods (the most expensive lines first) */
+        preview: o.items.slice(0, 4).map((i) => ({
+          product_id: i.product.id,
+          name_ru: i.product.name_ru,
+          name_uz: i.product.name_uz,
+          short_name_ru: i.product.short_name_ru,
+          short_name_uz: i.product.short_name_uz,
+          qty: i.qty,
+          image_url: listImage(i.product.media[0])?.webp ?? null,
+        })),
       })),
+      counts: { all, active: countOf(ACTIVE_ORDER_STATUSES), done: countOf(DONE_ORDER_STATUSES) },
+      delivered_total_uzs: Number(delivered._sum.total_uzs ?? 0),
       page,
       page_size: PAGE_SIZE,
       total,

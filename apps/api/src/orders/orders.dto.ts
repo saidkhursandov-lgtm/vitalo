@@ -124,4 +124,16 @@ export class ReportPaymentDto {
   receipt_url?: string;
 }
 
-export class ListOrdersQuery extends PageQuery {}
+/** Site «Мои заказы»: tabs «Актуальные / Завершённые / Все» and a search by the order number. */
+export class ListOrdersQuery extends PageQuery {
+  @ApiPropertyOptional({ enum: ['all', 'active', 'done'], default: 'all' })
+  @IsOptional()
+  @IsIn(['all', 'active', 'done'])
+  scope?: 'all' | 'active' | 'done';
+
+  @ApiPropertyOptional({ description: 'part of the order number, e.g. "0012" or "VTL-20261207"' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  q?: string;
+}
