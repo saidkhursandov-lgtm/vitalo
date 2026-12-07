@@ -120,6 +120,33 @@ export class DeliveryService {
     }
   }
 
+  /**
+   * Region-wide tariffs for the public page «Оплата и доставка» (no test tariffs, no city overrides):
+   * Tashkent first, then the regions by name.
+   */
+  async publicTariffs(): Promise<
+    { region_id: string; name_ru: string; name_uz: string | null; tariff_uzs: number; free_from_uzs: number; min_days: number | null; max_days: number | null; note_ru: string | null; note_uz: string | null; is_tashkent: boolean }[]
+  > {
+    const rows = await this.prisma.delivery_tariffs.findMany({
+      where: { status: 'active', city_id: null, is_test: false, region: { status: 'active' } },
+      include: { region: true },
+    });
+    return rows
+      .map((t) => ({
+        region_id: t.region_id,
+        name_ru: t.region.name_ru,
+        name_uz: t.region.name_uz,
+        tariff_uzs: Number(t.tariff_uzs),
+        free_from_uzs: Number(t.free_shipping_threshold_uzs),
+        min_days: t.min_days,
+        max_days: t.max_days,
+        note_ru: t.note_ru,
+        note_uz: t.note_uz,
+        is_tashkent: isTashkentRegionName(t.region.name_ru),
+      }))
+      .sort((a, b) => Number(b.is_tashkent) - Number(a.is_tashkent) || a.name_ru.localeCompare(b.name_ru, 'ru'));
+  }
+
   /** General terms for texts like "Ташкент 2-5 дней, регионы 5-10 дней" (from active region-wide tariffs). */
   async terms(): Promise<{ tashkent: DaysRange | null; regions: DaysRange | null }> {
     const rows = await this.prisma.delivery_tariffs.findMany({

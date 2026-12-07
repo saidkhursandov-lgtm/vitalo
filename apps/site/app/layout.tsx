@@ -9,6 +9,7 @@ import { TelegramRedirect } from '@/components/TelegramRedirect';
 import { catalog } from '@/lib/server-api';
 import { t } from '@/lib/i18n';
 import { botUsername, getLang, miniAppUrl, siteUrl } from '@/lib/lang';
+import { shopContacts } from '@/lib/contacts';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Header categories={categories} />
           </Suspense>
           <main>{children}</main>
-          <Footer lang={lang} categories={categories} botUsername={bot} />
+          <Footer lang={lang} categories={categories} botUsername={bot} contacts={shopContacts(lang)} />
           <BottomNav />
           <AiFab />
         </SessionProvider>

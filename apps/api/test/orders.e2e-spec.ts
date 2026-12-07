@@ -533,5 +533,29 @@ describe('Orders (e2e)', () => {
       const defaults = await http().get('/api/orders/checkout-defaults').set(bearer(token)).expect(200);
       expect(defaults.body).toMatchObject({ address_text: 'Новый адрес, 7', recipient_phone: '+998901234567', ...addr.tashkent });
     });
+
+    it('site tabs: scope, search by number, counters, delivered sum and the goods preview', async () => {
+      const token = await newCustomer();
+      const p = await createTestProduct(prisma, { price: 1_000, stock: 5 });
+      const a = (await place(token, buyNow(p.id, 1)).expect(201)).body;
+      const b = (await place(token, buyNow(p.id, 2)).expect(201)).body;
+      await prisma.orders.update({ where: { id: b.id }, data: { status: 'delivered' } });
+
+      const all = (await http().get('/api/orders').set(bearer(token)).expect(200)).body;
+      expect(all.counts).toEqual({ all: 2, active: 1, done: 1 });
+      expect(all.delivered_total_uzs).toBe(Number(b.totals.total_uzs));
+      expect(all.items[0].preview[0]).toMatchObject({ product_id: p.id, qty: 2 });
+
+      const active = (await http().get('/api/orders?scope=active').set(bearer(token)).expect(200)).body;
+      expect(active.items.map((o: any) => o.id)).toEqual([a.id]);
+      expect(active.counts).toEqual({ all: 2, active: 1, done: 1 });
+      const done = (await http().get('/api/orders?scope=done').set(bearer(token)).expect(200)).body;
+      expect(done.items.map((o: any) => o.id)).toEqual([b.id]);
+
+      const tail = String(a.order_number).slice(-4);
+      const found = (await http().get(`/api/orders?q=${encodeURIComponent(tail)}`).set(bearer(token)).expect(200)).body;
+      expect(found.items.map((o: any) => o.id)).toContain(a.id);
+      await http().get('/api/orders?scope=bogus').set(bearer(token)).expect(400);
+    });
   });
 });

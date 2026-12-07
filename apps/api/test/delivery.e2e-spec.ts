@@ -68,4 +68,15 @@ describe('Delivery (e2e)', () => {
       await prisma.delivery_tariffs.updateMany({ where: { region_id: addr.samarkand.region_id }, data: { status: 'active' } });
     }
   });
+
+  it('public tariffs: one row per active region, Tashkent first, numbers not strings', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/delivery/tariffs').expect(200);
+    expect(body.length).toBeGreaterThan(0);
+    expect(body[0].is_tashkent).toBe(true);
+    for (const r of body) {
+      expect(typeof r.tariff_uzs).toBe('number');
+      expect(typeof r.free_from_uzs).toBe('number');
+    }
+    expect(new Set(body.map((r: { region_id: string }) => r.region_id)).size).toBe(body.length);
+  });
 });

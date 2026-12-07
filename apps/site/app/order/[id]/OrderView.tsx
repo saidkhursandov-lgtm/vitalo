@@ -9,7 +9,7 @@ import { errorText } from '@/lib/i18n';
 import type { Key } from '@/lib/i18n';
 import type { BankTransfer, Order, OrderReturns } from '@/lib/types';
 import { useSession } from '@/components/Session';
-import { StatusBadge } from '@/components/OrderBits';
+import { CopyNumber, OrderSteps, PaymentLine, StatusBadge, payChip } from '@/components/OrderBits';
 import { startPayme } from '../../checkout/CheckoutView';
 
 /** While the order can still change by itself (payment, receipt check), the page asks the server every 10 s. */
@@ -137,11 +137,19 @@ export function OrderView({ id }: { id: string }) {
         <section className="card ck-section">
           <div className="order-head">
             <div>
-              <h1 className="page-title" style={{ margin: 0 }}>{t('order.title', { n: orderNo(order.order_number) })}</h1>
+              <span className="order-title-row">
+                <h1 className="page-title" style={{ margin: 0 }}>{t('order.title', { n: orderNo(order.order_number) })}</h1>
+                <CopyNumber value={order.order_number} />
+              </span>
               <p className="hint">{dateTime(order.created_at, lang)}</p>
             </div>
             <StatusBadge status={order.status} reported={!!order.payment?.customer_reported_paid_at} />
           </div>
+          <PaymentLine
+            method={method}
+            state={payChip({ status: order.status, payment_status: order.payment_status, payment_method: method, payment_reported: !!order.payment?.customer_reported_paid_at })}
+          />
+          <OrderSteps status={order.status} cod={method === 'cod'} />
           {returned ? <div className="notice notice-ok">{t('acc.returnSent')}</div> : null}
           {order.status === 'paid' && !order.cross_border ? <p className="hint">{t('orders.paidNoCancel')}</p> : null}
 

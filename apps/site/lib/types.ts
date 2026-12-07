@@ -675,9 +675,32 @@ export interface OrderListItem {
   items_count: number;
   payment_reported?: boolean;
   payment_method?: string | null;
+  payment_status?: 'payment_pending' | 'payment_success' | 'payment_failed' | 'payment_cancelled' | null;
   /** D-60: a paid order waiting for the USA shows its stage instead of «Оплачен» */
   cross_border_stage?: CbStage | null;
   cross_border_from?: UnderOrderMark | null;
+  /** site: up to 4 goods of the order (photo, name, qty), the most expensive first */
+  preview?: (ShortNamed & { product_id: string; qty: number; image_url: string | null })[];
+}
+
+/** GET /orders: the page plus counters for the tabs «Актуальные / Завершённые / Все» (all the customer's orders). */
+export interface OrdersPage extends Page<OrderListItem> {
+  counts?: { all: number; active: number; done: number };
+  delivered_total_uzs?: number;
+}
+
+/** GET /delivery/tariffs — the page «Оплата и доставка». */
+export interface PublicTariff {
+  region_id: string;
+  name_ru: string;
+  name_uz: string | null;
+  tariff_uzs: number;
+  free_from_uzs: number;
+  min_days: number | null;
+  max_days: number | null;
+  note_ru: string | null;
+  note_uz: string | null;
+  is_tashkent: boolean;
 }
 
 export interface OrderPreview {

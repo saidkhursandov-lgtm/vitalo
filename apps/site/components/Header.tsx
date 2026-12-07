@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Heart, LayoutGrid, Menu, Search, ShoppingBag, Sparkles, Truck, User, X, Send, Layers, Tag, Home } from 'lucide-react';
+import { Heart, LayoutGrid, Menu, Search, ShoppingBag, Sparkles, Truck, User, X, Send, Layers, Tag, Home, Info, Phone } from 'lucide-react';
 import type { CategoryTrees } from '@/lib/types';
 import { nameOf } from '@/lib/format';
 import { useSession } from './Session';
@@ -67,8 +67,17 @@ export function Header({ categories }: { categories: CategoryTrees | null }) {
           <span className="tb-item">
             <Truck size={15} strokeWidth={1.8} aria-hidden="true" style={{ flex: 'none' }} /> <span className="tb-txt">{t('header.delivery')}</span>
           </span>
-          <span className="tb-item tb-hide">{t('header.doctor')}</span>
+          <span className="tb-item tb-hide tb-doctor">{t('header.doctor')}</span>
           <div className="tb-end">
+            <Link className="tb-hide tb-info" href="/about">
+              {t('info.about')}
+            </Link>
+            <Link className="tb-hide tb-info" href="/delivery">
+              {t('info.delivery')}
+            </Link>
+            <Link className="tb-hide tb-info" href="/contacts">
+              {t('info.contacts')}
+            </Link>
             <a className="tb-hide" href={tgUrl} target="_blank" rel="noopener noreferrer">
               <Send size={14} strokeWidth={1.8} aria-hidden="true" /> {t('header.telegram')}
             </a>
@@ -213,6 +222,18 @@ export function Header({ categories }: { categories: CategoryTrees | null }) {
                   <NeedIcon slug={c.slug} size={20} /> {nameOf(c, lang)}
                 </Link>
               ))}
+            </div>
+            <div>
+              <h3>{t('nav.info')}</h3>
+              <Link href="/about">
+                <Info size={20} strokeWidth={1.8} /> {t('info.about')}
+              </Link>
+              <Link href="/delivery">
+                <Truck size={20} strokeWidth={1.8} /> {t('info.delivery')}
+              </Link>
+              <Link href="/contacts">
+                <Phone size={20} strokeWidth={1.8} /> {t('info.contacts')}
+              </Link>
             </div>
             <a className="btn btn-secondary" href={tgUrl} target="_blank" rel="noopener noreferrer">
               <Send size={18} strokeWidth={1.8} /> {t('header.telegram')}
