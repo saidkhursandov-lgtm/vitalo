@@ -41,6 +41,7 @@ import { AdminSettingsController, AdminSettingsService, AuditController, StaffUs
 import { AuditService } from './audit.service';
 import { DashboardController, DashboardService } from './dashboard';
 import { AdminAdsController, AdminAdsService } from './admin-ads';
+import { ServerStatusController, ServerStatusService } from './admin-server-status';
 import { AllOrdersController, AllOrdersService } from './admin-all-orders';
 import { StaffAuthService, StaffGuard } from './staff-auth';
 import { StaffAuthController } from './staff.controllers';
@@ -85,6 +86,7 @@ import { OrderLabelController, OrderLabelService, PrintOrderLabelController } fr
     TestFlagsController,
     DashboardController,
     AdminAdsController,
+    ServerStatusController,
     AllOrdersController,
     AdminOrdersController,
     AdminCrossBorderController,
@@ -141,6 +143,7 @@ import { OrderLabelController, OrderLabelService, PrintOrderLabelController } fr
   ],
   providers: [
     AdminAdsService,
+    ServerStatusService,
     AdminBannersService,
     AdminArticlesService,
     AdminBrandsService,

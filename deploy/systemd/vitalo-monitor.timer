@@ -1,5 +1,5 @@
 [Unit]
-Description=VITALO report twice a day (09:00 and 21:00, server time = Tashkent)
+Description=VITALO server checks at 09:00 and 21:00 (optional since 07.12.2026: the API runs them hourly; the chat gets only problems)
 
 [Timer]
 OnCalendar=*-*-* 09:00:00
