@@ -12,7 +12,7 @@
 #   sudo -iu vitalo /opt/vitalo/app/scripts/server/monitor.sh            -> checks, saves, notifies if needed
 #   sudo -iu vitalo /opt/vitalo/app/scripts/server/monitor.sh --dry-run  -> checks and prints, saves and sends nothing
 # Checks: everything of healthcheck.sh (API, database, Yandex poll, services, disk, backup on the server) plus the
-# newest copy in Google Drive, the HTTPS certificate and the domain registration. Reads only.
+# newest copy in Google Drive, the HTTPS certificate, the domain registration and the OVH server bill. Reads only.
 # The message goes with the shop's bot (TELEGRAM_BOT_TOKEN) to TECH_CHAT_ID from the .env; the token is never printed.
 # If the whole server is down this script cannot run: the GitHub workflow .github/workflows/uptime.yml covers that.
 set -uo pipefail
@@ -26,6 +26,13 @@ CERT_BAD_DAYS=${CERT_BAD_DAYS:-14}      # certbot renews 30 days before the end:
 CERT_WARN_DAYS=${CERT_WARN_DAYS:-25}
 DOMAIN_BAD_DAYS=${DOMAIN_BAD_DAYS:-14}
 DOMAIN_WARN_DAYS=${DOMAIN_WARN_DAYS:-45}
+# OVH VPS (17.12.2026): VPS-2, US$10/month, automatic renewal on the 1st of each month, charged to the card saved in
+# OVH. Reminder OVH_WARN_DAYS before the 1st; an unpaid OVH bill is checked only if read-only OVH API keys are in .env.
+OVH_RENEW_DAY=${OVH_RENEW_DAY:-1}
+OVH_PRICE=${OVH_PRICE:-"10 \$"}
+OVH_WARN_DAYS=${OVH_WARN_DAYS:-3}
+OVH_API=${OVH_API:-https://ca.api.ovh.com/1.0}
+OVH_BILLS_URL=${OVH_BILLS_URL:-https://console.ca.ovhcloud.com/#/customer/invoices}
 DISK_WARN_GB=${DISK_WARN_GB:-10}         # healthcheck.sh says «ПЛОХО» below 2 GB
 REPEAT_BAD_H=${REPEAT_BAD_H:-24}
 REPEAT_WARN_H=${REPEAT_WARN_H:-168}
@@ -111,6 +118,42 @@ else
   add info domain "Домен $DOMAIN" "whois не ответил, проверю в следующий раз"
 fi
 
+# 5. OVH server bill. a) the renewal date is known (the 1st), so a reminder a few days before;
+# b) optional: OVH_APP_KEY / OVH_APP_SECRET / OVH_CONSUMER_KEY in .env (rights: GET /me/debtAccount only) ->
+#    an unpaid OVH bill is reported. Without the keys this part is skipped silently.
+envval() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | head -n 1 | cut -d= -f2- | tr -d '"' | tr -d "'"; }
+TODAY_D=$(date +%-d)
+NEXT_RENEW=$(date -d "$(date +%Y-%m-01) +1 month" +%s)
+[ "$TODAY_D" -lt "$OVH_RENEW_DAY" ] && NEXT_RENEW=$(date -d "$(date +%Y-%m-01)" +%s)
+NEXT_RENEW=$((NEXT_RENEW + (OVH_RENEW_DAY - 1) * 86400))
+RDAYS=$(( (NEXT_RENEW - $(date -d "$(date +%Y-%m-%d)" +%s)) / 86400 ))
+RUNTIL=$(date -d "@$NEXT_RENEW" +%d.%m.%Y)
+OVH_DEBT=""
+OVH_AK=$(envval OVH_APP_KEY); OVH_AS=$(envval OVH_APP_SECRET); OVH_CK=$(envval OVH_CONSUMER_KEY)
+if [ -n "$OVH_AK" ] && [ -n "$OVH_AS" ] && [ -n "$OVH_CK" ]; then
+  URL="$OVH_API/me/debtAccount"; TS=$(date +%s)
+  SIG="\$1\$$(printf '%s+%s+GET+%s++%s' "$OVH_AS" "$OVH_CK" "$URL" "$TS" | sha1sum | cut -d' ' -f1)"
+  # Keys go to curl through stdin (-K -), so they are not visible in the list of processes.
+  RESP=$(printf 'header = "X-Ovh-Application: %s"\nheader = "X-Ovh-Consumer: %s"\nheader = "X-Ovh-Signature: %s"\nheader = "X-Ovh-Timestamp: %s"\n' \
+      "$OVH_AK" "$OVH_CK" "$SIG" "$TS" | curl -sS -m 20 -K - "$URL" 2>/dev/null)
+  OVH_DEBT=$(printf '%s' "$RESP" | node -e '
+    let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+      try { const j = JSON.parse(s); const v = Number(j.todoAmount?.value ?? NaN) + Number(j.dueAmount?.value ?? 0);
+        if (!Number.isFinite(v)) return process.stdout.write("?");
+        process.stdout.write(v > 0 ? `${v.toFixed(2)} ${j.todoAmount?.currencyCode || ""}`.trim() : "0");
+      } catch { process.stdout.write("?"); } });' 2>/dev/null || echo "?")
+fi
+if [ -n "$OVH_DEBT" ] && [ "$OVH_DEBT" != "0" ] && [ "$OVH_DEBT" != "?" ]; then
+  add warn ovh "Оплата сервера OVH" "в OVH висит неоплаченный счёт на $OVH_DEBT — проверьте карту и оплатите: $OVH_BILLS_URL"
+elif [ "$RDAYS" -le "$OVH_WARN_DAYS" ]; then
+  add warn ovh "Оплата сервера OVH" "$RUNTIL OVH сам спишет $OVH_PRICE с карты за сервер (через $RDAYS дн.) — проверьте, что на карте есть деньги"
+else
+  note="автопродление, следующее списание $OVH_PRICE — $RUNTIL (через $RDAYS дн.)"
+  [ "$OVH_DEBT" = "0" ] && note="$note, долгов нет"
+  [ "$OVH_DEBT" = "?" ] && note="$note; OVH API не ответил"
+  add ok ovh "Оплата сервера OVH" "$note"
+fi
+
 NOW_ISO=$(date -Iseconds)
 PROBLEMS=$(printf '%s\n' "${ITEMS[@]}" | grep -E '^(bad|warn)' || true)
 KEYS=$(printf '%s\n' "$PROBLEMS" | cut -f2 | grep -v '^$' | sort -u | tr '\n' ' ')
@@ -153,9 +196,13 @@ CHAT=$(grep -E '^TECH_CHAT_ID=' "$ENV_FILE" | cut -d= -f2-)
 if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
   printf '%s\n' "$TEXT"; echo "Не отправлено: в $ENV_FILE пусто TELEGRAM_BOT_TOKEN или TECH_CHAT_ID" >&2; exit 1
 fi
+# A button that opens the OVH bills page (payment itself happens on the OVH site, with the bank's confirmation).
+MARKUP=""
+case " $KEYS " in *" ovh "*) MARKUP='{"inline_keyboard":[[{"text":"Открыть счета OVH","url":"'"$OVH_BILLS_URL"'"}]]}' ;; esac
 # The token goes to curl through stdin (-K -), so it is not visible in the list of processes.
 if printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TOKEN" |
-   curl -sS -m 20 -K - --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$TEXT" -o /dev/null -w '%{http_code}' | grep -qx 200; then
+   curl -sS -m 20 -K - --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$TEXT" ${MARKUP:+--data-urlencode "reply_markup=$MARKUP"} \
+     -o /dev/null -w '%{http_code}' | grep -qx 200; then
   printf '%s' "$KEYS" >"$STATE_DIR/alert_keys"; printf '%s' "$NOW_S" >"$STATE_DIR/alert_at"
   echo "Сообщение отправлено в технический чат."
 else
