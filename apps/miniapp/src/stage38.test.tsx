@@ -75,13 +75,13 @@ describe('3.8 VITALO AI in the cart', () => {
   it('one block: the title, the subtitle and no specialist button or pale hint beside it', async () => {
     mock(compat(), ai());
     show();
-    const main = await screen.findByRole('button', { name: /Сверить совместимость \d+ товаров с VITALO AI/ });
-    expect(main.textContent).toContain('Проверить совместимость');
-    expect(screen.getByText('Разбор совместимости и схема приёма за несколько секунд')).toBeTruthy();
-    // the products of the cart are listed right under the block — no thumbnails inside it
-    expect(document.querySelector('.ai-hero img, .ai-hero .ai-thumbs')).toBeNull();
+    const main = await screen.findByRole('button', { name: /Можно ли пить это вместе/ });
+    expect(main.textContent).toContain('Проверить');
+    expect(screen.getByText('VITALO AI проверит')).toBeTruthy();
+    // 26.12.2026: the jars of the cart are shown in the block when the cart gives them (here it gives none)
+    expect(document.querySelector('.ai-hero img, .ai-hero-thumbs')).toBeNull();
     // D-70: the second button — «Спросить VITALO AI о корзине»
-    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Проверить совместимость', 'Спросить VITALO AI о корзине']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Проверить', 'Спросить VITALO AI о корзине']);
     expect(screen.queryByText(/у специалиста|специалиста лично/)).toBeNull();
   });
 
@@ -104,10 +104,10 @@ describe('3.8 VITALO AI in the cart', () => {
     sessionStorage.clear();
     mock(compat(), ai({ consent: false }));
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /Сверить совместимость \d+ товаров с VITALO AI/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе/ }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Перед началом' })).getByRole('button', { name: 'Закрыть' }));
     expect(await screen.findByRole('button', { name: /Спросить специалиста лично/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Сверить совместимость \d+ товаров с VITALO AI/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Можно ли пить это вместе/ })).toBeNull();
     expect(posts('/compat/ai/check')).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: /Проверить с VITALO AI/ }));
     expect(screen.getByRole('dialog', { name: 'Перед началом' })).toBeTruthy();
@@ -117,7 +117,7 @@ describe('3.8 VITALO AI in the cart', () => {
   it('first time: the consent, then the check; the card: navy title, badge, times, medicine lines', async () => {
     mock(compat(), ai({ consent: false }), { check: { status: 200, body: ai({ result: 'ai', left_today: 0, answer: answer() }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /Сверить совместимость \d+ товаров с VITALO AI/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе/ }));
     const dialog = screen.getByRole('dialog', { name: 'Перед началом' });
     expect(dialog.textContent).toContain('не ставит диагнозы и не заменяет консультацию врача');
     expect(dialog.textContent).toContain('Нажимая «Я согласен», вы принимаете Правила использования VITALO AI и Политику конфиденциальности.');
@@ -135,7 +135,7 @@ describe('3.8 VITALO AI in the cart', () => {
     expect(card.textContent).toContain('минимум на 4 часа');
     expect(card.textContent).toContain('Если принимаете лекарства — уточните у врача');
     expect(card.textContent).toContain('Не является медицинской консультацией');
-    expect(screen.queryByRole('button', { name: /Сверить совместимость \d+ товаров с VITALO AI/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Можно ли пить это вместе/ })).toBeNull();
     // «Спросить специалиста лично» inside the answer opens the 3.4 sheet
     fireEvent.click(within(card).getByRole('button', { name: 'Спросить специалиста лично' }));
     expect(screen.getByRole('dialog', { name: 'Проверить совместимость у специалиста' })).toBeTruthy();
@@ -146,7 +146,7 @@ describe('3.8 VITALO AI in the cart', () => {
   it('a repeated substance is named once, by the app, in one short line', async () => {
     mock(compat(), ai({ cached: true, answer: answer() }), { check: { status: 200, body: ai({ result: 'ai_cache', cached: true, answer: answer() }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     const card = await screen.findByRole('region', { name: 'Разбор совместимости VITALO AI' });
     expect(card.querySelectorAll('.ai-overlap')).toHaveLength(1);
     expect(card.querySelector('.ai-overlap')!.textContent!.trim()).toBe(
@@ -166,7 +166,7 @@ describe('3.8 VITALO AI in the cart', () => {
     });
     mock(compat(), ai({ cached: true, answer: timed }), { check: { status: 200, body: ai({ result: 'ai_cache', cached: true, answer: timed }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     const card = await screen.findByRole('region', { name: 'Разбор совместимости VITALO AI' });
     const groups = [...card.querySelectorAll('.ai-timing-group')].map((g) => [g.querySelector('.ai-timing-time')!.textContent, g.querySelector('.ai-timing-name')!.textContent]);
     expect(groups).toEqual([
@@ -188,7 +188,7 @@ describe('3.8 VITALO AI in the cart', () => {
     const dose = ai({ result: 'ai_cache', cached: true, answer: answer({ reasons: { ...no, overlap: true } }) });
     mock(compat(), dose, { check: { status: 200, body: dose } });
     show('uz');
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     const card = await screen.findByRole('region', { name: 'VITALO AI moslik tahlili' });
     expect(card.querySelector('.ai-verdict')!.textContent).toBe('Dozani tekshiring');
   });
@@ -197,7 +197,7 @@ describe('3.8 VITALO AI in the cart', () => {
     AI_MIN_MS.value = 400;
     mock(compat(), ai(), { check: { status: 200, body: ai({ result: 'ai', answer: answer({ overlaps: [], overlap_text: null, drugs: [] }) }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     expect(await screen.findByText('Сверяю 2 товара…')).toBeTruthy();
     for (const step of ['Сверяем вещества и формы в товарах…', 'Ищем повторы веществ в разных товарах…', 'Проверяем правила сочетаний VITALO…', 'Составляем режим приёма: утро / вечер…']) {
       expect(screen.getByText(step)).toBeTruthy();
@@ -221,7 +221,7 @@ describe('3.8 VITALO AI in the cart', () => {
     AI_MIN_MS.value = 5000;
     mock(compat(), ai({ left_today: 0 }), { check: { status: 429, body: { code: 'AI_DAILY_LIMIT' } } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     expect(screen.getByText(/Бесплатная AI-проверка доступна 1 раз в день/)).toBeTruthy();
     expect(screen.queryByText('Сверяю 2 товара…')).toBeNull();
     expect(posts('/compat/ai/check')).toBe(0);
@@ -233,7 +233,7 @@ describe('3.8 VITALO AI in the cart', () => {
     AI_MIN_MS.value = 5000;
     mock(compat(), ai({ left_today: 0, cached: true }), { check: { status: 200, body: ai({ result: 'ai_cache', left_today: 0, cached: true, answer: answer() }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     expect(await screen.findByRole('region', { name: 'Разбор совместимости VITALO AI' })).toBeTruthy();
     expect(posts('/compat/ai/check')).toBe(1);
   });
@@ -241,7 +241,7 @@ describe('3.8 VITALO AI in the cart', () => {
   it('an error: the message and «Спросить специалиста лично»', async () => {
     mock(compat(), ai(), { check: { status: 500, body: { code: 'X' } } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     expect(await screen.findByText(/Не удалось проверить/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Спросить специалиста лично' })).toBeTruthy();
   });
@@ -249,14 +249,14 @@ describe('3.8 VITALO AI in the cart', () => {
   it('the AI could not answer: «Ответ готовит специалист VITALO — пришлём в бот»', async () => {
     mock(compat(), ai(), { check: { status: 200, body: ai({ result: 'specialist', reason: 'invalid' }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     expect(await screen.findByText('Ответ готовит специалист VITALO — пришлём в бот')).toBeTruthy();
   });
 
   it('Uzbek: the button, the consent and «Roziman» fit the texts of the spec', async () => {
     mock(compat(), ai({ consent: false }));
     show('uz');
-    fireEvent.click(await screen.findByRole('button', { name: /ta mahsulot mosligini VITALO AI bilan tekshirish/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Bularni birga ichsa/ }));
     const dialog = screen.getByRole('dialog', { name: 'Boshlashdan oldin' });
     expect(dialog.textContent).toContain('«Roziman» tugmasini bosish orqali siz VITALO AI dan foydalanish qoidalari va Maxfiylik siyosatini qabul qilasiz.');
     expect(within(dialog).getByRole('button', { name: 'Roziman' })).toBeTruthy();
@@ -269,7 +269,7 @@ describe('Шаг 0а: VITALO AI first, the result only by the tap, the specialis
   it('an answer is ready for this cart, but the block stays folded until it is tapped', async () => {
     mock(compat(), ai({ cached: true, answer: answer(), specialist: spec }));
     show();
-    expect(await screen.findByRole('button', { name: /Сверить совместимость \d+ товаров с VITALO AI/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Можно ли пить это вместе/ })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Разбор совместимости VITALO AI' })).toBeNull();
     expect(screen.queryByText(spec.text)).toBeNull();
     expect(screen.queryByText(/Есть ответ специалиста VITALO/)).toBeNull();
@@ -279,7 +279,7 @@ describe('Шаг 0а: VITALO AI first, the result only by the tap, the specialis
   it('under the AI answer: «Есть ответ специалиста VITALO» opens the text without a second badge; «Спросить специалиста лично» stays', async () => {
     mock(compat(), ai(), { check: { status: 200, body: ai({ result: 'ai', answer: answer(), specialist: spec }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     const card = await screen.findByRole('region', { name: 'Разбор совместимости VITALO AI' });
     expect(card.textContent).not.toContain(spec.text);
     fireEvent.click(within(card).getByRole('button', { name: /Есть ответ специалиста VITALO/ }));
@@ -293,7 +293,7 @@ describe('Шаг 0а: VITALO AI first, the result only by the tap, the specialis
   it('the labels differ: only the AI answer, no link to the specialist answer', async () => {
     mock(compat(), ai(), { check: { status: 200, body: ai({ result: 'ai', answer: answer({ verdict: 'consult' }), specialist: { ...spec, conflict: true } }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     const card = await screen.findByRole('region', { name: 'Разбор совместимости VITALO AI' });
     expect(screen.queryByText(/Есть ответ специалиста VITALO/)).toBeNull();
     expect(card.textContent).not.toContain(spec.text);
@@ -302,7 +302,7 @@ describe('Шаг 0а: VITALO AI first, the result only by the tap, the specialis
   it('the AI could not answer and a saved specialist answer was given at once: it is shown by the tap', async () => {
     mock(compat(), ai(), { check: { status: 200, body: ai({ result: 'instant', answer: null, specialist: spec }) } });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+    fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
     expect(await screen.findByText(spec.text)).toBeTruthy();
     expect(screen.getByText('Разнести по времени')).toBeTruthy();
   });
@@ -311,7 +311,7 @@ describe('Шаг 0а: VITALO AI first, the result only by the tap, the specialis
     const pending = { id: 'r1', status: 'pending' as const, source: 'specialist' as const, verdict: null, text: null, created_at: '', answered_at: null, changed: false, products: [] };
     mock(compat({ request: pending }), ai());
     const { container } = show();
-    await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s });
+    await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ });
     const kids = [...container.querySelector('.compat')!.children].map((e) => e.className);
     expect(kids.indexOf('ai-compat')).toBeLessThan(kids.indexOf('compat-pending'));
   });

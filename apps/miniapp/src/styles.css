@@ -1435,15 +1435,20 @@ button.toast-action { border: 0; background: none; font: inherit; font-weight: 7
 .ai-box-text strong svg { flex: none; }
 .ai-box-text > span { font-size: 12px; line-height: 1.35; color: var(--muted); }
 .ai-box > .ai-ask { margin: -6px 0 2px 14px; }
-/* D-70: VITALO AI at the top of the cart — a navy card, the products of the cart as thumbnails */
-.ai-hero { background: var(--ai-soft-gradient); border-color: var(--ai-soft-border); padding: 12px; }
-.ai-hero-head { display: flex; align-items: flex-start; gap: 10px; }
-.ai-spark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ai-gradient); color: var(--on-primary); }
-.ai-hero .ai-box-text { gap: 2px; }
-.ai-hero .ai-box-text strong { font-size: 14.5px; line-height: 1.3; }
-.ai-hero .ai-box-text > span { font-size: 12.5px; }
-.ai-hero-check { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: var(--tap); margin-top: 10px; white-space: nowrap; }
-.ai-hero .ai-chat-btn { width: 100%; margin: 6px 0 0; min-height: var(--tap); background: rgb(255 255 255 / 0.7); }
+/* 26.12.2026: VITALO AI at the top of the cart — a solid navy card with the jars of the cart and one white button */
+.ai-hero { background: var(--primary); border-color: var(--primary); padding: 14px; }
+.ai-hero-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-hero .ai-box-text { gap: 3px; }
+.ai-hero .ai-box-text strong { display: block; font-size: 17px; line-height: 1.25; color: var(--on-primary); }
+.ai-hero .ai-box-text > span { font-size: 12.5px; color: var(--wallet-muted); }
+.ai-hero-thumbs { flex: none; display: flex; align-items: center; gap: 4px; }
+.ai-hero-thumbs .ai-thumb + .ai-thumb { position: relative; margin-left: 12px; overflow: visible; }
+.ai-hero-thumbs .ai-thumb + .ai-thumb:not(.ai-thumb-more)::before { content: '+'; position: absolute; left: -15px; color: var(--on-primary); font-size: 14px; }
+.ai-hero-check { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: var(--tap); margin-top: 12px; white-space: nowrap; background: var(--surface); color: var(--primary-text); }
+.ai-hero-check svg { color: var(--accent); }
+.ai-hero .ai-chat-btn { width: 100%; margin: 4px 0 -8px; min-height: var(--tap); border: 0; background: none; color: var(--on-primary); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ai-hero .ai-chat-btn:active { background: none; opacity: 0.8; }
+.ai-hero .ai-chat-btn svg { display: none; }
 .ai-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .ai-thumb {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; overflow: hidden;

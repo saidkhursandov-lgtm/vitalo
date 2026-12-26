@@ -88,7 +88,7 @@ describe('Payme / Click / Uzum «Скоро» (D-20)', () => {
     expect(screen.getAllByRole('button')).toHaveLength(3);
     fireEvent.click(screen.getByLabelText('Uzum · Скоро'));
     expect(analytics.track).toHaveBeenCalledWith('payment_soon_click', { system: 'uzum' });
-    expect(screen.getByRole('dialog').textContent).toContain('Оплата через Uzum скоро заработает. Сейчас можно оплатить переводом на карту или при получении (Ташкент)');
+    expect(screen.getByRole('dialog').textContent).toContain('Оплата через Uzum скоро заработает. Пока выберите другой способ оплаты');
     fireEvent.click(screen.getByText('Понятно'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });

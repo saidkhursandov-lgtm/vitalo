@@ -112,7 +112,7 @@ export function AiCompat({
   /** D-70: «Спросить VITALO AI о корзине» */
   onChat?: (question?: string) => void;
 }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [phase, setPhase] = useState<'idle' | 'consent' | 'checking'>(askConsent ? 'consent' : 'idle');
   const [note, setNote] = useState<Note | null>(null);
   const [ms, setMs] = useState(AI_MIN_MS.value);
@@ -156,7 +156,7 @@ export function AiCompat({
   const one = products.length === 1;
   const n = products.length;
   const heroId = useId();
-  const title = one ? t('ai.checkOne') : changed ? t('ai.recheck') : t('ai.checkN', { n, goods: goodsWord(n, lang) });
+  const title = one ? t('ai.checkOne') : changed ? t('ai.recheck') : t('ai.checkN');
   const chat = onChat && (
     <button type="button" className="ai-chat-btn" onClick={() => onChat()}>
       <SparkIcon width={16} height={16} aria-hidden /> {t(one ? 'ai.chatOne' : 'ai.chat')}
@@ -184,13 +184,11 @@ export function AiCompat({
       ) : (
         <section className="ai-box ai-hero">
           <div className="ai-hero-head">
-            <span className="ai-spark" aria-hidden>
-              <SparkIcon width={18} height={18} />
-            </span>
             <span className="ai-box-text">
               <strong id={`${heroId}-t`}>{title}</strong>
               <span>{t('ai.sub')}</span>
             </span>
+            <HeroThumbs items={items} />
           </div>
           <button
             type="button"
@@ -252,6 +250,23 @@ export function SpecialistBox({ onAsk, onTryAi }: { onAsk: () => void; onTryAi?:
         </button>
       )}
     </section>
+  );
+}
+
+/** 26.12.2026: the jars of the cart «A + B + C» in the block — the question is clear without reading; more than 3 — «+N». */
+function HeroThumbs({ items }: { items: AiCartItem[] }) {
+  if (!items.length) return null;
+  const shown = items.length > 3 ? items.slice(0, 2) : items;
+  const rest = items.length - shown.length;
+  return (
+    <span className="ai-hero-thumbs" aria-hidden>
+      {shown.map((p) => (
+        <span key={p.product_id} className="ai-thumb">
+          {p.image_url ? <SafeImg src={p.image_url} alt="" width={36} height={36} loading="lazy" decoding="async" /> : <span>{p.name.slice(0, 1)}</span>}
+        </span>
+      ))}
+      {rest > 0 && <span className="ai-thumb ai-thumb-more">+{rest}</span>}
+    </span>
   );
 }
 

@@ -74,6 +74,8 @@ export function Checkout() {
 
   const [form, setForm] = useState<Form | null>(null);
   const [method, setMethod] = useState<PaymentMethodCode>('card_transfer');
+  // 26.12.2026: an online payment that works is chosen first (Payme, else Click), once, until the customer picks a method
+  const methodChosen = useRef(false);
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   // 6а-Г: the order is placed with an online payment — «Чек VITALO» opens over the checkout
@@ -134,9 +136,17 @@ export function Checkout() {
     if (method === 'payme' && codOption && !codOption.payme) setMethod('card_transfer');
     if (method === 'click' && codOption && !codOption.click) setMethod('card_transfer');
   }, [method, codOption]);
-  // the server decides per customer: «Работает» for all, «Тест» only for staff (others see «Скоро»)
-  const paymeOpen = !!codOption && codOption.payme_unavailable !== 'off';
-  const clickOpen = !!codOption && codOption.click_unavailable !== 'off';
+  // the server decides per customer: «Работает» for all, «Тест» only for staff (others see «Скоро»). Until the address is
+  // chosen there is no preview: a method that works for everybody is shown at once, so a new customer sees Payme
+  const modes = shop.data?.checkout?.online;
+  const paymeOpen = codOption ? codOption.payme_unavailable !== 'off' : modes?.payme === 'live';
+  const clickOpen = codOption ? codOption.click_unavailable !== 'off' : modes?.click === 'live';
+  useEffect(() => {
+    if (methodChosen.current || !modes) return;
+    const first = modes.payme === 'live' && codOption?.payme !== false ? 'payme' : modes.click === 'live' && codOption?.click !== false ? 'click' : null;
+    methodChosen.current = true;
+    if (first) setMethod(first);
+  }, [modes, codOption]);
 
   // 3.3: the code stopped fitting (another district, the cart changed…): it is removed, the customer sees why
   const rejected = preview.data?.promo_rejection;
@@ -280,9 +290,9 @@ export function Checkout() {
   const online = shop.data?.checkout?.online;
   const soonCard = (code: OnlineProvider): PayCard => ({ code, state: 'soon', desc: t('pay.soonDesc') });
   const cards: PayCard[] = [];
-  if (paymeOpen && codOption) cards.push({ code: 'payme', state: codOption.payme ? 'ok' : 'disabled', desc: codOption.payme ? t('pay.paymeDesc') : t('pay.paymeIkpu') });
+  if (paymeOpen) cards.push({ code: 'payme', state: codOption?.payme !== false ? 'ok' : 'disabled', desc: codOption?.payme !== false ? t('pay.paymeDesc') : t('pay.paymeIkpu') });
   else if (online?.payme === 'soon') cards.push(soonCard('payme'));
-  if (clickOpen && codOption) cards.push({ code: 'click', state: codOption.click ? 'ok' : 'disabled', desc: codOption.click ? t('pay.clickDesc') : t('pay.clickIkpu') });
+  if (clickOpen) cards.push({ code: 'click', state: codOption?.click !== false ? 'ok' : 'disabled', desc: codOption?.click !== false ? t('pay.clickDesc') : t('pay.clickIkpu') });
   else if (online?.click === 'soon') cards.push(soonCard('click'));
   if (online?.uzum === 'soon') cards.push(soonCard('uzum'));
   cards.push({ code: 'card_transfer', state: 'ok', desc: t('pay.cardDesc') });
@@ -385,6 +395,7 @@ export function Checkout() {
           cards={cards}
           value={method}
           onChange={(code) => {
+            methodChosen.current = true;
             setMethod(code);
             if (code === 'cod') track('cod_selected');
           }}
@@ -445,7 +456,7 @@ export function Checkout() {
 
       <StickyAction>
         <button type="submit" className="btn btn-block" disabled={blocked}>
-          {placeOrder.isPending ? t('common.loading') : t(method === 'cod' ? 'checkout.confirmCod' : 'checkout.confirm', { sum: p ? money(p.totals.total_uzs, lang) : '…' })}
+          {placeOrder.isPending ? t('common.loading') : t(method === 'cod' ? 'checkout.confirmCod' : method === 'card_transfer' ? 'checkout.confirmCard' : 'checkout.confirm', { sum: p ? money(p.totals.total_uzs, lang) : '…' })}
         </button>
       </StickyAction>
       {receipt && <PayReceiptSheet orderId={receipt.id} provider={receipt.provider} onClose={() => navigate(`/orders/${receipt.id}`, { replace: true })} />}

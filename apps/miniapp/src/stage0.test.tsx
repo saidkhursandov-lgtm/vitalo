@@ -94,7 +94,7 @@ async function openAnswer(lang: Lang = 'ru') {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: /^(?!Спросить |VITALO AI dan ).*VITALO AI/s }));
+  fireEvent.click(await screen.findByRole('button', { name: /Можно ли пить это вместе|С чем сочетать|Корзина изменилась|Bularni birga/ }));
   await screen.findByRole('region', { name: lang === 'uz' ? 'VITALO AI moslik tahlili' : 'Разбор совместимости VITALO AI' });
 }
 
