@@ -7,10 +7,11 @@ import { countryName, formLabel, money, pricePerDay, shortNameOf, textOf } from 
 import { PromoLabelBadge } from '../components/Campaign';
 import { pluralForm, useI18n, type MessageKey } from '../lib/i18n';
 import { usePageMeta } from '../lib/seo';
+import { daysText } from '../lib/shop';
 import { useCart, useProduct, useShopTexts } from '../lib/queries';
 import { useQuickCart } from '../lib/quick-cart';
 import { QuickAdd, useQuickNotify, WaitlistButton } from '../components/QuickAdd';
-import { BioIcon, CartIcon, ChevronIcon, DoctorIcon, LeafIcon, PlusIcon, ShieldIcon, SupportIcon, TestedIcon, type Icon } from '../components/Icons';
+import { BioIcon, CartIcon, ChevronIcon, DoctorIcon, LeafIcon, ShieldIcon, TestedIcon, type Icon } from '../components/Icons';
 import { useSheets } from '../components/Sheets';
 import type { ProductCard } from '../lib/types';
 import { useUnderOrderDays, useUnderOrderText } from '../components/CrossBorder';
@@ -22,16 +23,20 @@ import { PerfectPair } from '../components/PerfectPair';
 import { VariantChips } from '../components/Variants';
 import { Empty, ErrorState, FavoriteButton, Loading, Price, ProductStrip } from '../components/ui';
 
-/** Accordions; «Описание» comes first and is folded — the expert text on the first screen is the verdict (2.3 fixes). */
-const SECTIONS: [field: string, title: MessageKey][] = [
-  ['short_description', 'product.description'],
-  ['composition', 'product.composition'],
-  ['nutrition', 'product.nutrition'],
-  ['directions', 'product.directions'],
-  ['warnings', 'product.warnings'],
+/** The verdict folds earlier than other long texts: about four lines on a phone (D-83). */
+const VERDICT_CHARS = 170;
+
+/** D-83: «Как принимать», «Состав», «Противопоказания» — folded rows; a row with nothing to say is not shown. */
+const FOLDS: [title: MessageKey, fields: string[]][] = [
+  ['product.howToTake', ['directions']],
+  ['product.composition', ['composition', 'nutrition']],
+  ['product.warnings', ['warnings']],
 ];
 
-/** Product detail (Master TZ §5, Flow §5). */
+/**
+ * Product detail (Master TZ §5, Flow §5). D-83: the first screen is the photo, the name, the price, when it comes and the
+ * verdict; everything else is one tap away in folded rows.
+ */
 export function Product() {
   const { id = '' } = useParams();
   const { t, lang } = useI18n();
@@ -65,6 +70,11 @@ export function Product() {
   const verdict = textOf(p, 'doctor_verdict', lang);
   const shell = textOf(p, 'shell', lang);
   const brandName = (lang === 'uz' && p.brand_name_uz) || p.brand_name_ru || p.brand;
+  const about = textOf(p, 'short_description', lang);
+  const terms = p.cross_border_terms ?? p.under_order;
+  const guarantee = terms?.guarantee_days ?? 21;
+  const eta = texts.data?.delivery_terms?.tashkent;
+  const tashkent = eta && daysText(eta.min_days, eta.max_days, texts.data?.delivery_days_label, lang);
   const brandWhy = (lang === 'uz' && p.brand_why_uz) || p.brand_why_ru;
 
   return (
@@ -91,115 +101,130 @@ export function Product() {
         </div>
       )}
 
-      {/* 2.2 / 2.3: the brand is a chip that opens its page (logo, «Почему … в VITALO», all its products) */}
-      {p.brand_slug ? (
-        <Link className="brand-chip" to={`/brand/${p.brand_slug}`}>
-          {p.brand}
-        </Link>
-      ) : (
-        <div className="hint small">{p.brand}</div>
-      )}
-      {/* 2.3: the short name and the substance form; the full name is in «О товаре» and in search */}
+      {/* 2.3: the short name; the substance form and the brand are in «О товаре и бренде» (D-83) */}
       <h1 className="product-title">{short}</h1>
-      {substance && <p className="product-sub">{substance}</p>}
       {/* 3.10-Б: «★ 4,8 (18 отзывов)» — only verified buyers' reviews */}
       <RatingLine rating={p.rating} />
       <div className="price-line">
         <Price price={p.price_uzs} old={p.old_price_uzs} size="lg" campaign={p.campaign} />
-        <ProductCashback price={p.price_uzs} />
         {p.in_stock ? (
-          <div className="stock is-in">{t('product.inStock')}</div>
+          <div className="stock is-in">{tashkent ? t('product.inStockTerm', { days: tashkent }) : t('product.inStock')}</div>
         ) : p.cross_border ? (
-          <div className="stock is-usa">{uoDays(p.cross_border_terms ?? p.under_order)}</div>
+          <div className="stock is-usa">{uoDays(terms)}</div>
         ) : (
           <div className="stock is-out">{t('product.outOfStock')}</div>
         )}
       </div>
-      {/* D-79 «Фасовка»: 60 / 120 капсул — each button opens that pack size (its own price and stock) */}
-      <VariantChips variants={p.variants} />
-      {/* D-60: what «под заказ» means before the customer pays */}
-      {p.cross_border && !p.in_stock && (
-        <div className="notice notice-info usa-note">{uo('note', p.cross_border_terms ?? p.under_order, { days: (p.cross_border_terms ?? p.under_order)?.guarantee_days ?? 21 })}</div>
-      )}
       {p.course_days ? (
         <p className="lasts">
           {t('card.lasts', { n: p.course_days, d: dayWord(p.course_days), price: money(pricePerDay(p.price_uzs, p.course_days), lang) })}
         </p>
       ) : null}
-      <StandardStrip product={p} />
+      {/* D-79 «Фасовка»: 60 / 120 капсул — each button opens that pack size (its own price and stock) */}
+      <VariantChips variants={p.variants} />
+      {/* D-60: what «под заказ» means before the customer pays — the main thing in one line, the rest on tap */}
+      {p.cross_border && !p.in_stock && (
+        <details className="notice notice-info usa-note">
+          <summary>{uo('brief', terms, { days: guarantee })}</summary>
+          <p>{uo('note', terms, { days: guarantee })}</p>
+        </details>
+      )}
       {verdict && (
         <section className="verdict">
           <h2>
             <DoctorIcon width={18} height={18} /> {t('card.verdict')}
           </h2>
-          <ClampText className="pre" text={verdict} />
+          <ClampText className="pre" text={verdict} chars={VERDICT_CHARS} />
         </section>
       )}
-      <AskSpecialist id={p.id} name={short} />
+      <StandardStrip product={p} />
+
+      <div className="fold-list">
+        {FOLDS.map(([title, fields]) => {
+          const texts = fields.map((f) => [f, textOf(p, f, lang)] as const).filter(([, text]) => text);
+          return texts.length ? (
+            <details key={title} className="fold">
+              <summary>{t(title)}</summary>
+              <div className="fold-body">
+                {texts.map(([f, text]) => (
+                  <div key={f}>
+                    {f === 'nutrition' && <h3>{t('product.nutrition')}</h3>}
+                    <p className="pre">{text}</p>
+                  </div>
+                ))}
+              </div>
+            </details>
+          ) : null;
+        })}
+        {/* the full name is not shown here: it stays for search (2.3 fixes) */}
+        <details className="fold">
+          <summary>{t('product.aboutBrand')}</summary>
+          <div className="fold-body">
+            {about && <p className="pre">{about}</p>}
+            <dl className="props">
+              <dt>{t('card.brand')}</dt>
+              <dd>
+                {/* 2.2: the brand page — logo, «Почему … в VITALO», all its products */}
+                {p.brand_slug ? (
+                  <Link className="link" to={`/brand/${p.brand_slug}`}>
+                    {brandName}
+                  </Link>
+                ) : (
+                  brandName
+                )}
+              </dd>
+              {substance && (
+                <>
+                  <dt>{t('card.substance')}</dt>
+                  <dd>{substance}</dd>
+                </>
+              )}
+              <dt>{t('product.manufacturer')}</dt>
+              <dd>{p.manufacturer}</dd>
+              {p.country && (
+                <>
+                  <dt>{t('product.country')}</dt>
+                  <dd>{countryName(p.country, lang)}</dd>
+                </>
+              )}
+              {p.form && (
+                <>
+                  <dt>{t('product.form')}</dt>
+                  <dd>{formLabel(p.form, lang)}</dd>
+                </>
+              )}
+              {shell && (
+                <>
+                  <dt>{t('card.shell')}</dt>
+                  <dd>{shell}</dd>
+                </>
+              )}
+            </dl>
+            {/* «Почему [бренд] отобран в VITALO»; no text — no block */}
+            {brandWhy && (
+              <div className="why-brand">
+                <h3>{t('card.whyBrand', { brand: brandName })}</h3>
+                <p className="pre">{brandWhy}</p>
+              </div>
+            )}
+            {/* Only when the product really has documents uploaded. */}
+            {documents.length > 0 && (
+              <div className="docs">
+                <h3>{t('product.documents')}</h3>
+                {documents.map((d) => (
+                  <a key={d.url} href={d.url} target="_blank" rel="noreferrer" className="link">
+                    {d.title ?? d.url}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
+        <AskSpecialist id={p.id} name={short} />
+      </div>
+      <ProductCashback price={p.price_uzs} />
       {/* 4.1 «Идеальная пара»: by an approved synergy rule or chosen in the admin */}
       <PerfectPair pair={p.pair} />
-
-      {/* «Почему [бренд] отобран в VITALO» — its own navy card right before «О товаре»; no text, no card */}
-      {brandWhy && (
-        <section className="why-brand">
-          <p className="why-brand-mark">
-            <PlusIcon width={11} height={11} strokeWidth={3.4} aria-hidden /> {t('card.brandMark')}
-          </p>
-          <h2>{t('card.whyBrand', { brand: brandName })}</h2>
-          <ClampText className="pre" text={brandWhy} />
-        </section>
-      )}
-
-      {/* the full name is not shown here any more: it stays for search (2.3 fixes) */}
-      <section className="card">
-        <h2>{t('product.about')}</h2>
-        <dl className="props">
-          <dt>{t('card.brand')}</dt>
-          <dd>{brandName}</dd>
-          <dt>{t('product.manufacturer')}</dt>
-          <dd>{p.manufacturer}</dd>
-          {p.country && (
-            <>
-              <dt>{t('product.country')}</dt>
-              <dd>{countryName(p.country, lang)}</dd>
-            </>
-          )}
-          {p.form && (
-            <>
-              <dt>{t('product.form')}</dt>
-              <dd>{formLabel(p.form, lang)}</dd>
-            </>
-          )}
-          {shell && (
-            <>
-              <dt>{t('card.shell')}</dt>
-              <dd>{shell}</dd>
-            </>
-          )}
-        </dl>
-      </section>
-
-      {SECTIONS.map(([field, title]) => {
-        const text = textOf(p, field, lang);
-        return text ? (
-          <details key={field} className="card" open={field === 'warnings'}>
-            <summary>{t(title)}</summary>
-            <p className="pre">{text}</p>
-          </details>
-        ) : null;
-      })}
-
-      {/* Only when the product really has documents uploaded. */}
-      {documents.length > 0 && (
-        <section className="card docs">
-          <h2>{t('product.documents')}</h2>
-          {documents.map((d) => (
-            <a key={d.url} href={d.url} target="_blank" rel="noreferrer" className="link">
-              {d.title ?? d.url}
-            </a>
-          ))}
-        </section>
-      )}
 
       {/* 3.10-Б: «Отзывы покупателей» — only from delivered orders, after moderation */}
       <ProductReviewsBlock productId={p.id} />
@@ -260,7 +285,7 @@ function BuyPanel({ product: p }: { product: ProductCard }) {
   );
 }
 
-/** 2.3: «Стандарт VITALO» — a 2-column grid (2.3 fixes), only the badges the product has; Halal / VEGE by D-32 (never for «Нет» / «Не знаю»). */
+/** 2.3: «Стандарт VITALO» — D-83: small marks in one scrolling line under the verdict; only the badges the product has; Halal / VEGE by D-32 (never for «Нет» / «Не знаю»). */
 function StandardStrip({ product: p }: { product: ProductCard }) {
   const { t } = useI18n();
   const chips: [Icon, MessageKey][] = [];
@@ -271,37 +296,24 @@ function StandardStrip({ product: p }: { product: ProductCard }) {
   if (p.halal_vege && p.halal_vege in hv) chips.push([LeafIcon, hv[p.halal_vege as keyof typeof hv]]);
   if (!chips.length) return null;
   return (
-    <>
-      <p className="std-title">{t('card.standard')}</p>
-      <div className="std-grid">
-        {chips.map(([I, key]) => (
-          <span key={key} className="std-chip">
-            <I width={16} height={16} /> {t(key)}
-          </span>
-        ))}
-      </div>
-    </>
+    <div className="std-line scroll-x" role="group" aria-label={t('card.standard')}>
+      {chips.map(([I, key]) => (
+        <span key={key} className="std-chip">
+          <I width={15} height={15} /> {t(key)}
+        </span>
+      ))}
+    </div>
   );
 }
 
-/**
- * 2.3 fixes: «Сомневаетесь, подойдёт ли вам препарат?» — a widget right under the verdict, the whole card is the button;
- * opens the support chat with the product's short name ready.
- */
+/** «Спросить специалиста» — the last row of the folded list; opens the in-app sheet with this product attached (6а-Д). */
 function AskSpecialist({ id, name }: { id: string; name: string }) {
   const { t } = useI18n();
   const { openAsk } = useSheets();
-  // 6а-Д: the in-app sheet with this product attached (no jump to the Telegram chat)
   return (
-    <button type="button" className="ask-card" onClick={() => openAsk({ product: { id, name }, topic: 'product', source: 'product' })}>
-      <span className="ask-icon" aria-hidden>
-        <SupportIcon width={20} height={20} />
-      </span>
-      <span className="ask-text">
-        <strong>{t('card.askTitle')}</strong>
-        <span>{t('card.askSub')}</span>
-      </span>
-      <ChevronIcon className="ask-chevron" width={20} height={20} aria-hidden />
+    <button type="button" className="fold-row" onClick={() => openAsk({ product: { id, name }, topic: 'product', source: 'product' })}>
+      <span>{t('card.askTitle')}</span>
+      <ChevronIcon width={18} height={18} aria-hidden />
     </button>
   );
 }

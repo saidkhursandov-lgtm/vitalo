@@ -6,18 +6,18 @@ import { ChevronDownIcon } from './Icons';
 export const CLAMP_CHARS = 240;
 const CLAMP_LINES = 4;
 
-export const isLongText = (text: string) => text.length > CLAMP_CHARS || text.split('\n').length > CLAMP_LINES;
+export const isLongText = (text: string, chars = CLAMP_CHARS) => text.length > chars || text.split('\n').length > CLAMP_LINES;
 
 /**
  * A long text («Вердикт врача», «Почему бренд в VITALO»): four lines with «…» and a button that opens the whole text
  * smoothly («Свернуть» folds it back). A short text is shown as it is, without the button.
  */
-export function ClampText({ text, className = '' }: { text: string; className?: string }) {
+export function ClampText({ text, className = '', chars }: { text: string; className?: string; chars?: number }) {
   const { t } = useI18n();
   const ref = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState<number | null>(null);
-  const long = isLongText(text);
+  const long = isLongText(text, chars);
 
   // the height of the whole text, for the opening animation (max-height can be animated, line-clamp cannot)
   useLayoutEffect(() => {

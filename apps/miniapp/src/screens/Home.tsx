@@ -4,14 +4,13 @@ import { ErrorState, Loading, ProductStrip } from '../components/ui';
 import { useI18n } from '../lib/i18n';
 import { useBanners, useCategories, useFreeShipping, useHomeStrips, useShopTexts } from '../lib/queries';
 import { HelpButton, HomeCarousel, HowToOrder } from '../components/HomeBlocks';
-import { BrandStrip, CategoryLink } from '../components/CatalogLayers';
-import { ManifestEntry } from '../components/Sheets';
+import { NeedGrid } from '../components/CatalogLayers';
 import { ActiveOrderBar } from '../components/OrderNotices';
 import { BundleStrip } from '../components/Bundles';
 
 /**
- * Home (Flow §3, ТЗ 2.1 and 2.2; 6а-Б: no trust line under the search): search, the navy banner, needs, then «Популярное» already on the
- * first screen, «Как VITALO отбирает добавки» (2.4), product types, «Проверенные бренды», new arrivals.
+ * Home (Flow §3, D-83): search, «Что вам нужно?» — all needs at once, «Популярное» on the first screen, sets, the banner, new
+ * arrivals and help. Product types, brands and «Как VITALO отбирает добавки» are in the catalog.
  */
 export function Home() {
   const { t, lang } = useI18n();
@@ -23,6 +22,11 @@ export function Home() {
   const freeShipping = useFreeShipping();
   const banners = useBanners(lang);
 
+  const onSale = banners.data?.some((b) => b.kind === 'campaign' && b.campaign) ?? false;
+  const carousel = (
+    <HomeCarousel firstOrderFree={freeShipping.data?.first_order_free ?? false} freeFromUzs={freeShipping.data?.from_uzs ?? null} banners={banners.data} />
+  );
+
   return (
     <div className="page home">
       {/* Search is the main element: a big field that opens the search screen with the keyboard up. */}
@@ -33,7 +37,8 @@ export function Home() {
       {/* 3.2: the newest unfinished order right under the search */}
       <ActiveOrderBar />
 
-      <HomeCarousel firstOrderFree={freeShipping.data?.first_order_free ?? false} freeFromUzs={freeShipping.data?.from_uzs ?? null} banners={banners.data} />
+      {/* D-83: only a running sale takes the best place; the shop's own slides are below «Популярное» */}
+      {onSale && carousel}
 
       {categories.isPending ? (
         <Loading variant="chips" />
@@ -42,13 +47,9 @@ export function Home() {
       ) : (
         <section className="section">
           <div className="section-head">
-            <h2>{t('home.byNeed')}</h2>
+            <h2>{t('home.needs')}</h2>
           </div>
-          <div className="need-list scroll-x">
-            {categories.data.need.map((c) => (
-              <CategoryLink key={c.id} c={c} className="need-card" />
-            ))}
-          </div>
+          <NeedGrid items={categories.data.need} />
         </section>
       )}
 
@@ -60,26 +61,7 @@ export function Home() {
       {strips.isPending && <Loading variant="strip" />}
       {/* 4.3: «Сеты от врача» — right after «Популярное» (nothing when no set is shown) */}
       <BundleStrip />
-      {/* 2.4: «Как VITALO отбирает добавки» right under «Популярное» */}
-      <ManifestEntry />
-
-      {categories.data && (
-        <section className="section">
-          <div className="section-head">
-            <h2>{t('home.byType')}</h2>
-            <Link to="/catalog" className="link">
-              {t('home.all')}
-            </Link>
-          </div>
-          <div className="type-grid">
-            {categories.data.product_type.map((c) => (
-              <CategoryLink key={c.id} c={c} className="type-card" />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <BrandStrip />
+      {!onSale && carousel}
 
       <ProductStrip
         title={t('home.new')}
