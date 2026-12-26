@@ -38,9 +38,9 @@ describe('floating cart (release 1, item 7)', () => {
     const { container } = wrap('ru', <FloatingCart count={n} total={245_000} />);
     expect(plain(container)).toContain(text);
     expect(plain(container)).toContain('245 000 сум');
-    // the whole bar, the «Оформить» label included, opens the cart (+/−, delete); checkout starts from the cart
+    // the whole bar, the «Открыть» label included, opens the cart (+/−, delete); checkout starts from the cart
     expect(container.querySelectorAll('a')).toHaveLength(1);
-    expect(screen.getByText('Оформить').closest('a')?.getAttribute('href')).toBe('/cart');
+    expect(screen.getByText('Открыть').closest('a')?.getAttribute('href')).toBe('/cart');
   });
 
   it('Uzbek: «Savatda N ta mahsulot» and the sum in so‘m', () => {

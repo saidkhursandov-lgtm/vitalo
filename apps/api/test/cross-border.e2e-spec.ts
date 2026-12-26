@@ -124,6 +124,12 @@ describe('D-60/D-61: «под заказ» (iHerb из США, a local supplier)
     expect(desc.indexOf(off.id)).toBeGreaterThan(desc.indexOf(shelf.id));
     const asc = await ids('price_asc');
     expect(asc.indexOf(shelf.id)).toBeLessThan(asc.indexOf(usaP.id));
+    // 26.12.2026: «Популярные» — the Tashkent shelf first, then «под заказ», then what cannot be bought; pages do not repeat
+    const popular = await ids('popular');
+    expect(popular.indexOf(shelf.id)).toBeLessThan(popular.indexOf(usaP.id));
+    expect(popular.indexOf(usaP.id)).toBeLessThan(popular.indexOf(off.id));
+    expect(new Set(popular).size).toBe(popular.length);
+    expect([...popular].sort()).toEqual([...desc].sort());
     // «В наличии» still means the Tashkent shelf
     const inStock = (await http().get(`/api/catalog/products?brand=${encodeURIComponent(TEST_BRAND)}&in_stock=true`).expect(200)).body.items.map((i: { id: string }) => i.id);
     expect(inStock).not.toContain(usaP.id);

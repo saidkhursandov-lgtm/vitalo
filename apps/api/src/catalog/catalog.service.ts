@@ -223,35 +223,30 @@ export class CatalogService {
 
   async listProducts(q: ListProductsQuery): Promise<Page<ProductListItem>> {
     const { where, inStock } = await this.filterWhere(q);
-    // Products that cannot be bought now always go after the rest (any sort): the list is two segments glued together.
-    // S2.1 (audit A-06): «под заказ» (from the USA / a supplier) can be bought, so it is sorted together with the shelf;
-    // the «В наличии» filter still means the Tashkent shelf only.
-    const available: Prisma.productsWhereInput = q.in_stock ? inStock : { OR: [inStock, UNDER_ORDER] };
-    const whereIn: Prisma.productsWhereInput = { AND: [where, available] };
-    const whereOut: Prisma.productsWhereInput = q.in_stock ? { id: { in: [] } } : { AND: [where, { NOT: available }] };
+    // The list is segments glued together; products that cannot be bought now always go last (any sort).
+    // S2.1 (audit A-06): «под заказ» (from the USA / a supplier) can be bought, so by price and by date it is sorted
+    // together with the shelf. 26.12.2026: «Популярные» (the default) shows the Tashkent shelf first, then «под заказ».
+    // The «В наличии» filter means the Tashkent shelf only.
+    const available: Prisma.productsWhereInput = { OR: [inStock, UNDER_ORDER] };
+    const segments: Prisma.productsWhereInput[] = q.in_stock
+      ? [inStock]
+      : q.sort === ProductSort.popular
+        ? [inStock, { AND: [UNDER_ORDER, { NOT: inStock }] }, { NOT: available }]
+        : [available, { NOT: available }];
+    const parts = segments.map((s): Prisma.productsWhereInput => ({ AND: [where, s] }));
 
-    const [totalIn, totalOut] = await this.prisma.$transaction([
-      this.prisma.products.count({ where: whereIn }),
-      this.prisma.products.count({ where: whereOut }),
-    ]);
-    const skip = (q.page - 1) * PAGE_SIZE;
-    const rows = [];
-    if (skip < totalIn) {
-      rows.push(...(await this.prisma.products.findMany({ where: whereIn, orderBy: ORDER_BY[q.sort], skip, take: PAGE_SIZE, include: listInclude })));
-    }
-    if (rows.length < PAGE_SIZE && totalOut > 0) {
-      rows.push(
-        ...(await this.prisma.products.findMany({
-          where: whereOut,
-          orderBy: ORDER_BY[q.sort],
-          skip: Math.max(0, skip - totalIn),
-          take: PAGE_SIZE - rows.length,
-          include: listInclude,
-        })),
-      );
+    const totals = await this.prisma.$transaction(parts.map((p) => this.prisma.products.count({ where: p })));
+    let skip = (q.page - 1) * PAGE_SIZE;
+    const rows: Prisma.productsGetPayload<{ include: typeof listInclude }>[] = [];
+    for (const [i, part] of parts.entries()) {
+      const left = PAGE_SIZE - rows.length;
+      if (left > 0 && skip < totals[i]) {
+        rows.push(...(await this.prisma.products.findMany({ where: part, orderBy: ORDER_BY[q.sort], skip, take: left, include: listInclude })));
+      }
+      skip = Math.max(0, skip - totals[i]);
     }
     // 3.7: a product in a running sale is shown at its sale price (the sort stays by the regular price)
-    return toPage(await this.campaigns.decorate(rows.map(toProductListItem)), totalIn + totalOut, q.page);
+    return toPage(await this.campaigns.decorate(rows.map(toProductListItem)), totals.reduce((a, n) => a + n, 0), q.page);
   }
 
   /**
