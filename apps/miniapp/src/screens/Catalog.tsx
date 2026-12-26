@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { BrandLogo, BrandStrip, CategoryLink } from '../components/CatalogLayers';
+import { ManifestEntry } from '../components/Sheets';
 import { ChevronIcon, CloseIcon, FilterIcon } from '../components/Icons';
 import { ClampText } from '../components/ClampText';
 import { EmptyState, ErrorState, Loading, ProductGrid } from '../components/ui';
@@ -47,6 +48,8 @@ export function Catalog() {
         )
       )}
       <BrandStrip />
+      {/* D-83: moved here from the home screen */}
+      <ManifestEntry />
     </div>
   );
 }

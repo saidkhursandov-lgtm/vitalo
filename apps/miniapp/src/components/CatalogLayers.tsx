@@ -27,6 +27,26 @@ export function CategoryLink({ c, className }: { c: CategoryNode; className: str
   );
 }
 
+const NEED_SHORT = ['sleep', 'immunity', 'joints', 'energy', 'beauty', 'women', 'men', 'sport'];
+
+/** D-83: «Что вам нужно?» on the home screen — every need at once, an icon and one short word; a new category keeps its own name. */
+export function NeedGrid({ items }: { items: CategoryNode[] }) {
+  const { t, lang } = useI18n();
+  return (
+    <div className="need-grid">
+      {items.map((c) => {
+        const Icon = categoryIcon(c.slug);
+        return (
+          <Link key={c.id} className="need-tile" to={`/catalog/products?category=${c.slug}`} aria-label={nameOf(c, lang)}>
+            <Icon width={24} height={24} aria-hidden />
+            <span lang={lang}>{NEED_SHORT.includes(c.slug) ? t(`need.${c.slug}` as MessageKey) : nameOf(c, lang)}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Logo in a square; a brand without a logo yet gets its first letter on soft navy. */
 export function BrandLogo({ brand, size }: { brand: Pick<BrandCard, 'name' | 'logo_url'>; size: number }) {
   return (

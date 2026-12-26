@@ -43,7 +43,7 @@ beforeEach(() => {
     if (url.endsWith('/cart/count')) return json({ items_count: qty, goods_total_uzs: 98000 * qty });
     if (url.includes('/catalog/products/p1')) return json(PRODUCT);
     if (url.includes('/catalog/texts'))
-      return json({ support_url: 'https://t.me/VITALO_support', product_disclaimer: { ru: 'БАД', uz: 'BAD' }, delivery_terms: { tashkent: null, regions: null }, delivery_days_label: null });
+      return json({ support_url: 'https://t.me/VITALO_support', product_disclaimer: { ru: 'БАД', uz: 'BAD' }, delivery_terms: { tashkent: { min_days: 1, max_days: 3 }, regions: null }, delivery_days_label: null });
     if (url.includes('/cart')) {
       const items = qty
         ? [{ product_id: 'p1', sku: 'A', name_ru: 'М', name_uz: 'M', brand: 'X', image_url: null, status: 'available', qty, available_qty: 1, unit_price_uzs: 98000, line_total_uzs: 98000 * qty }]
@@ -138,25 +138,37 @@ describe('2.3 fixes: mini-card', () => {
 });
 
 describe('2.3 fixes: product card', () => {
-  it('order: standard grid → verdict → specialist widget → brand card → «О товаре» → «Описание» folded first', async () => {
+  it('D-83: price and term → verdict → standard marks → folded rows → «Спросить специалиста»; empty rows are not shown', async () => {
     const { container } = show('ru', <Product />, '/product/p1');
     await screen.findByText('Органический цитрат магния.');
-    const order = [...container.querySelectorAll('.std-grid, .verdict, .ask-card, .why-brand, section.card, details.card')].map(
-      (e) => e.className.split(' ')[0] + (e.tagName === 'DETAILS' ? `:${e.querySelector('summary')!.textContent}` : ''),
+    const order = [...container.querySelectorAll('.price-line, .verdict, .std-line, .fold-list > *')].map((e) =>
+      e.tagName === 'DETAILS' ? e.querySelector('summary')!.textContent : e.tagName === 'BUTTON' ? e.textContent : e.className.split(' ')[0],
     );
-    expect(order.slice(0, 6)).toEqual(['std-grid', 'verdict', 'ask-card', 'why-brand', 'card', 'card:Описание']);
-    expect(container.querySelector('details.card')!.hasAttribute('open')).toBe(false);
-    expect(order).toContain('card:Состав');
+    expect(order).toEqual(['price-line', 'verdict', 'std-line', 'Состав', 'О товаре и бренде', 'Спросить специалиста']);
+    container.querySelectorAll('details.fold').forEach((d) => expect(d.hasAttribute('open')).toBe(false));
+    expect(screen.getByText('В наличии · Ташкент: 1–3 рабочих дней')).toBeTruthy();
 
-    expect(screen.getByText('Сомневаетесь, подойдёт ли вам препарат?')).toBeTruthy();
-    expect(screen.getByText('Спросить специалиста VITALO об этом товаре')).toBeTruthy();
-    expect(screen.getByText('Отбор и контроль VITALO')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Почему MioPharm отобран в VITALO' })).toBeTruthy();
-    // «О товаре»: brand, maker, country, form — the full name is gone (it stays for search)
-    expect(screen.queryByText('Полное название')).toBeNull();
+    // «О товаре и бренде»: the text, the brand link, maker, country, form, the brand's «Почему» — the full name stays for search only
     expect(screen.queryByText(PRODUCT.name_ru)).toBeNull();
-    for (const label of ['Бренд', 'Производитель', 'Страна', 'Форма выпуска']) expect(screen.getByText(label)).toBeTruthy();
+    for (const label of ['Бренд', 'Действующее вещество', 'Производитель', 'Страна', 'Форма выпуска']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'MioPharm', hidden: true }).getAttribute('href')).toBe('/brand/miopharm');
+    expect(screen.getByText('Почему MioPharm отобран в VITALO')).toBeTruthy();
     expect(screen.getByText('Хватит на 50 дней • 1 960 сум/день')).toBeTruthy();
+    // no reviews yet — no empty block
+    expect(container.querySelector('#reviews')).toBeNull();
+  });
+
+  it('D-83: directions and warnings have rows of their own; an item from the USA says the main thing in one line', async () => {
+    Object.assign(PRODUCT, { directions_ru: 'По 1 таблетке в день.', warnings_ru: 'Беременность.', in_stock: false, cross_border: true, cross_border_terms: { days_min: 7, days_max: 14, guarantee_days: 21 } });
+    try {
+      const { container } = show('ru', <Product />, '/product/p1');
+      await screen.findByText('По 1 таблетке в день.');
+      expect([...container.querySelectorAll('details.fold summary')].map((e) => e.textContent)).toEqual(['Как принимать', 'Состав', 'Противопоказания и предупреждения', 'О товаре и бренде']);
+      expect(container.querySelector('.usa-note summary')!.textContent).toBe('Предоплата. Не привезём за 21 дн. — можно вернуть деньги');
+      expect(container.querySelector('.usa-note p')!.textContent).toContain('Только предоплата');
+    } finally {
+      Object.assign(PRODUCT, { directions_ru: null, warnings_ru: null, in_stock: true, cross_border: undefined, cross_border_terms: undefined });
+    }
   });
 
   it('no brand text — no brand card; the buy panel: only «В корзину» (23.11.2026: no «Купить сейчас»), no price line (6а-Б)', async () => {
@@ -169,6 +181,6 @@ describe('2.3 fixes: product card', () => {
     expect([...panel.querySelectorAll('.buy-panel-main button')].map((b) => b.textContent)).toEqual(['Savatga']);
     expect(panel.querySelectorAll('.price-now, .sale-price')).toHaveLength(0);
     expect(panel.querySelector('.buy-panel-top')).toBeNull();
-    expect(screen.getByText('Bu preparat sizga mos kelishiga ikkilanyapsizmi?')).toBeTruthy();
+    expect(screen.getByText('Mutaxassisdan soʻrash')).toBeTruthy();
   });
 });

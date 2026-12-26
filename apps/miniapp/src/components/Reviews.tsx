@@ -72,55 +72,45 @@ export function ProductReviewsBlock({ productId }: { productId: string }) {
   if (!first?.summary) return null;
   const { summary } = first;
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
-  const empty = summary.count === 0 || summary.avg === null;
+  // D-83: no empty «Отзывов пока нет» — the block appears with the first review
+  if (summary.count === 0 || summary.avg === null) return null;
   // its own section (like «Похожие товары»), not one more accordion card: a heading outside, each review its own card
   return (
     <section className="section reviews-block" id="reviews">
       <div className="section-head">
         <h2>{t('review.block')}</h2>
-        {!empty && summary.avg !== null && (
-          <span className="reviews-head-avg" aria-hidden>
-            <StarIcon width={16} height={16} filled /> {avgText(summary.avg, lang)}
-          </span>
-        )}
+        <span className="reviews-head-avg" aria-hidden>
+          <StarIcon width={16} height={16} filled /> {avgText(summary.avg, lang)}
+        </span>
       </div>
-      {empty || summary.avg === null ? (
-        <div className="reviews-empty">
-          <span className="reviews-empty-icon" aria-hidden>
-            <StarIcon width={22} height={22} />
+      <div className="reviews-summary">
+        <div className="reviews-avg">
+          <strong>{avgText(summary.avg, lang)}</strong>
+          <Stars value={Math.round(summary.avg)} size={16} />
+          <span className="hint small">
+            {summary.count} {word(summary.count)}
           </span>
-          <p>{t('review.none')}</p>
         </div>
-      ) : (
-        <div className="reviews-summary">
-          <div className="reviews-avg">
-            <strong>{avgText(summary.avg, lang)}</strong>
-            <Stars value={Math.round(summary.avg)} size={16} />
-            <span className="hint small">
-              {summary.count} {word(summary.count)}
-            </span>
-          </div>
-          <ul className="reviews-bars">
-            {summary.stars.map((count, i) => {
-              const n = 5 - i;
-              return (
-                <li key={n} aria-label={t('review.starsRow', { n, count })}>
-                  <span aria-hidden>{n}</span>
-                  <span className="reviews-bar" aria-hidden>
-                    <span style={{ width: `${summary.count ? Math.round((count / summary.count) * 100) : 0}%` }} />
-                  </span>
-                  <span className="hint small" aria-hidden>
-                    {count}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="reviews-trust">
-            <BadgeIcon width={16} height={16} aria-hidden /> {t('review.trust')}
-          </p>
-        </div>
-      )}
+        <ul className="reviews-bars">
+          {summary.stars.map((count, i) => {
+            const n = 5 - i;
+            return (
+              <li key={n} aria-label={t('review.starsRow', { n, count })}>
+                <span aria-hidden>{n}</span>
+                <span className="reviews-bar" aria-hidden>
+                  <span style={{ width: `${summary.count ? Math.round((count / summary.count) * 100) : 0}%` }} />
+                </span>
+                <span className="hint small" aria-hidden>
+                  {count}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="reviews-trust">
+          <BadgeIcon width={16} height={16} aria-hidden /> {t('review.trust')}
+        </p>
+      </div>
       {items.map((r) => (
         <ReviewCard key={r.id} review={r} />
       ))}
