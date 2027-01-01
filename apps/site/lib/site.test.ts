@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { courseDays, errorText, productsCount, t } from './i18n';
+import { courseDays, deliveryTerms, errorText, productsCount, t } from './i18n';
 import { addToGuestCart, setGuestQty } from './client';
 import { qs } from './server-api';
 import { formatUzPhone, safeNext } from '../app/login/LoginForm';
@@ -22,6 +22,13 @@ describe('texts', () => {
     expect(courseDays('ru', 41)).toBe('на 41 день');
     expect(courseDays('ru', 2)).toBe('на 2 дня');
     expect(courseDays('uz', 30)).toBe('30 kunga');
+  });
+
+  it('delivery terms come from the tariffs of the admin panel', () => {
+    const shop = { delivery_terms: { tashkent: { min_days: 1, max_days: 3 }, regions: { min_days: 5, max_days: 10 } } };
+    expect(deliveryTerms(shop, 'ru')).toBe('Ташкент — 1–3 рабочих дня, регионы — 5–10 рабочих дней.');
+    expect(deliveryTerms(shop, 'uz')).toBe('Toshkent — 1–3 ish kuni, viloyatlar — 5–10 ish kuni.');
+    expect(deliveryTerms(null, 'ru')).toBeNull();
   });
 
   it('fills parameters and falls back to a general error', () => {

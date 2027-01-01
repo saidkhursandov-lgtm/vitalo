@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Check, FileCheck2, Search, Send, ShieldCheck, Sparkles, Stethoscope, Truck, Layers, CreditCard } from 'lucide-react';
 import { catalog } from '@/lib/server-api';
-import { productsCount, t } from '@/lib/i18n';
+import { deliveryTerms, productsCount, t } from '@/lib/i18n';
 import { botUsername, getLang } from '@/lib/lang';
 import { money, nameOf, productPath, shortNameOf, textOf } from '@/lib/format';
 import type { Lang, ProductCard, ProductListItem } from '@/lib/types';
@@ -36,13 +36,15 @@ function Rail({ title, href, lang, items }: { title: string; href: string; lang:
 export default async function Home() {
   const lang = await getLang();
   const bot = botUsername();
-  const [home, cats, brands, bundles, all] = await Promise.all([
+  const [home, cats, brands, bundles, all, shop] = await Promise.all([
     catalog.home(),
     catalog.categories().catch(() => null),
     catalog.brands(),
     catalog.bundles(),
     catalog.products({ page: 1 }).catch(() => null),
+    catalog.texts(),
   ]);
+  const terms = deliveryTerms(shop, lang);
   const popular = home?.popular ?? [];
   const fresh = home?.fresh ?? [];
   const needs = cats?.need ?? [];
@@ -270,7 +272,7 @@ export default async function Home() {
                 <Icon size={24} strokeWidth={1.8} />
               </span>
               <b>{t(lang, title)}</b>
-              <p>{t(lang, text)}</p>
+              <p>{text === 'home.how4t' && terms ? `${terms} ${t(lang, 'home.how4pay')}` : t(lang, text)}</p>
             </div>
           ))}
         </div>

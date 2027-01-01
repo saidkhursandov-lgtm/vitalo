@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { isTashkentWorkingHours } from '../common/tashkent';
+import { isTashkentWorkingHours, tashkentDateString } from '../common/tashkent';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SystemErrorsService } from '../notifications/system-errors';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,6 +11,9 @@ import { CLICK_PREPARE_HOLD_MS } from '../payments/click/click-config';
 
 const BATCH = 100;
 const COD_REMINDER_HOURS = 3;
+const DAY_MS = 24 * 3600_000;
+/** «Не отправлены» goes out from 10:00 Tashkent (05:00 UTC). */
+const NOT_SHIPPED_FROM_UTC_HOUR = 5;
 
 /**
  * Background job (every minute): cancels unpaid orders whose reservation expired and releases stock.
@@ -22,6 +25,7 @@ const COD_REMINDER_HOURS = 3;
 export class ReservationExpiryService {
   private readonly logger = new Logger(ReservationExpiryService.name);
   private running = false;
+  private notShippedDay: string | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -42,6 +46,8 @@ export class ReservationExpiryService {
       if (overdue) this.logger.log(`Payment check overdue: staff reminded about ${overdue} order(s)`);
       const codOverdue = await this.remindCodOnce();
       if (codOverdue) this.logger.log(`Cash on delivery not confirmed: staff reminded about ${codOverdue} order(s)`);
+      const notShipped = await this.remindNotShippedOnce();
+      if (notShipped) this.logger.log(`Orders not handed over: ${notShipped} staff message(s)`);
       const cancelled = await this.runOnce();
       if (cancelled) this.logger.log(`Cancelled ${cancelled} expired order(s)`);
       await this.prisma.idempotency_keys.deleteMany({ where: { expires_at: { lt: new Date() } } });
@@ -176,6 +182,45 @@ export class ReservationExpiryService {
       });
       if (queued) sent++;
     }
+    return sent;
+  }
+
+  /**
+   * Delivery, stage 1: orders paid (or confirmed, cash on delivery) more than 24 hours ago and still not handed over —
+   * one summary a day to admins, managers and the warehouse, 10:00–22:00 Tashkent. Orders waiting for a «под заказ»
+   * line are left out until it arrives (they have their own overdue reminder); test orders too.
+   * Returns how many messages were queued. Exposed for tests and manual runs.
+   */
+  async remindNotShippedOnce(now = new Date()): Promise<number> {
+    if (!isTashkentWorkingHours(now) || now.getUTCHours() < NOT_SHIPPED_FROM_UTC_HOUR) return 0;
+    const day = tashkentDateString(now);
+    if (this.notShippedDay === day) return 0; // already sent by this instance; the dedup key covers the others
+    const rows = await this.prisma.orders.findMany({
+      where: {
+        status: { in: ['paid', 'picking'] },
+        is_test: false,
+        items: { none: { source: 'cross_border', arrived_at: null } },
+        history: { some: { to_status: 'paid', created_at: { lte: new Date(now.getTime() - DAY_MS) } } },
+      },
+      select: {
+        order_number: true,
+        region: { select: { name_ru: true } },
+        city: { select: { name_ru: true } },
+        items: { select: { arrived_at: true } },
+        history: { where: { to_status: 'paid' }, orderBy: { created_at: 'desc' }, take: 1, select: { created_at: true } },
+      },
+    });
+    const waiting = rows
+      .map((o) => {
+        // an order with goods «под заказ» can go only since its last line arrived
+        const since = Math.max(o.history[0].created_at.getTime(), ...o.items.map((i) => i.arrived_at?.getTime() ?? 0));
+        return { order_number: o.order_number, place: `${o.region.name_ru}, ${o.city.name_ru}`, days: Math.floor((now.getTime() - since) / DAY_MS) };
+      })
+      .filter((o) => o.days >= 1)
+      .sort((a, b) => b.days - a.days);
+    if (!waiting.length) return 0;
+    const sent = await this.notifications.notShippedSummary(this.prisma, day, waiting);
+    this.notShippedDay = day;
     return sent;
   }
 

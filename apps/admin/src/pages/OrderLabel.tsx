@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ErrorBox } from '../components/ui';
 import { api } from '../lib/api';
-import { prettyPhone, ruDate } from '../lib/format';
+import { money, prettyPhone, ruDate } from '../lib/format';
 import { QrCode } from './Labels';
 
 /**
@@ -14,6 +14,8 @@ export interface OrderLabelData {
   order_number: string;
   order_date: string; // YYYY-MM-DD
   prepaid: boolean;
+  /** «Оплата при получении»: what the courier takes from the customer */
+  collect_uzs?: number;
   recipient: { name: string; phone: string };
   address: { region: string; city: string; text: string };
   items: { sku: string; name: string; qty: number }[];
@@ -40,6 +42,7 @@ export function OrderLabelSheet({ data }: { data: OrderLabelData }) {
         {data.order_number}
       </div>
       {data.prepaid && <div className="olabel-paid">ПРЕДОПЛАЧЕНО</div>}
+      {!data.prepaid && data.collect_uzs != null && <div className="olabel-paid is-collect">ВЗЯТЬ: {money(data.collect_uzs)}</div>}
       <div className="olabel-block">
         <span>Получатель</span>
         <strong>{data.recipient.name}</strong>

@@ -25,6 +25,8 @@ export type TemplateName =
   | 'staff.payment_check_overdue'
   | 'staff.cod_confirm_overdue'
   | 'staff.order_units_attention'
+  | 'staff.order_to_ship'
+  | 'staff.orders_not_shipped'
   | 'staff.yandex_new_order'
   | 'staff.yandex_attention'
   | 'staff.yandex_late_summary'
@@ -84,6 +86,8 @@ export interface TemplatePayload {
   hours?: number;
   /** Stage 2D: «OZN-A001 × 2, OZN-A023 × 1» */
   items?: string;
+  /** Delivery, stage 1: «г. Ташкент, Чиланзарский район» — region and district only, never the address */
+  place?: string;
   /** Stage 2D: how many orders a summary is about */
   count?: number;
   /** «14.10.2026 12:00»: the shipment deadline of a Yandex order, when Yandex gave one */
@@ -446,6 +450,18 @@ const TEXTS: Record<TemplateName, Record<Lang, (p: TemplatePayload) => string>> 
   'staff.order_units_attention': {
     ru: (p: TemplatePayload) => `⚠️ Заказ ${p.order_number} оплачен, но банки не закреплены: ${p.reason ?? ''}. Нужно внимание склада.`,
     uz: (p: TemplatePayload) => `⚠️ ${p.order_number}: ${p.reason ?? ''}`,
+  },
+  // Delivery, stage 1: the order is paid (or a cash-on-delivery order is confirmed) — pack and hand it over. No customer data.
+  'staff.order_to_ship': {
+    ru: (p: TemplatePayload) =>
+      `📦 Заказ ${p.order_number} ${p.payment === 'cod' ? 'подтверждён (оплата при получении)' : 'оплачен'}.\n${p.place ?? ''}\n${p.items ?? ''}\n` +
+      (p.cb_kind ? 'Есть товар под заказ: отправляем, когда он придёт на склад.' : 'Пора собирать и отправлять.'),
+    uz: (p: TemplatePayload) => `📦 ${p.order_number}\n${p.place ?? ''}\n${p.items ?? ''}`,
+  },
+  // Delivery, stage 1: once a day — orders paid more than 24 hours ago and not handed over yet. No customer data.
+  'staff.orders_not_shipped': {
+    ru: (p: TemplatePayload) => `⏰ Не отправлены больше суток: ${p.count ?? 0}\n${p.items ?? ''}\nОтправьте их и отметьте «Передан курьеру».`,
+    uz: (p: TemplatePayload) => `⏰ ${p.count ?? 0}\n${p.items ?? ''}`,
   },
   // Stage 2D: Yandex orders (staff only, Russian; order_number = the Yandex order number). No customer data.
   'staff.yandex_new_order': {

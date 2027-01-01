@@ -4,6 +4,7 @@ import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestj
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { tashkentDateString } from '../common/tashkent';
+import { COD_METHOD } from '../settings/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { printTicketKey, PrintTicketError, signPrintTicket, TICKET_TTL_SECONDS, verifyPrintTicket } from '../receiving/print-ticket';
 import { AuditService } from './audit.service';
@@ -44,6 +45,8 @@ export interface OrderLabel {
   order_number: string;
   order_date: string; // YYYY-MM-DD, Tashkent
   prepaid: boolean;
+  /** «Оплата при получении», the money is not taken yet: what the courier collects. Absent on a prepaid order. */
+  collect_uzs?: number;
   recipient: { name: string; phone: string };
   address: { region: string; city: string; text: string };
   items: { sku: string; name: string; qty: number }[];
@@ -102,15 +105,18 @@ export class OrderLabelService {
     await this.printable(p.order_id);
     const o = await this.prisma.orders.findUniqueOrThrow({
       where: { id: p.order_id },
-      include: { region: { select: { name_ru: true } }, city: { select: { name_ru: true } }, items: { orderBy: { name_ru_snapshot: 'asc' } } },
+      include: { region: { select: { name_ru: true } }, city: { select: { name_ru: true } }, items: { orderBy: { name_ru_snapshot: 'asc' } }, payments: { select: { status: true, method: { select: { code: true } } } } },
     });
+    // D-53: a confirmed cash-on-delivery order is «paid» by status, but its payment is pending until the courier takes the money
+    const collect = o.payments.some((p) => p.status === 'payment_pending' && p.method.code === COD_METHOD);
     // Only the fact and the order number: no name, phone or address ever goes to the audit log.
     await this.audit.log({ staffId: session.staff_user.id, action: 'order.label_printed', entityType: 'order', entityId: o.id, after: { order_number: o.order_number } });
     return {
       label: {
         order_number: o.order_number,
         order_date: tashkentDateString(o.created_at),
-        prepaid: true,
+        prepaid: !collect,
+        ...(collect && { collect_uzs: Number(o.total_uzs) }),
         recipient: { name: o.recipient_name, phone: o.recipient_phone },
         address: { region: o.region.name_ru, city: o.city.name_ru, text: o.address_text },
         items: o.items.map((i) => ({ sku: i.sku_snapshot, name: i.name_ru_snapshot, qty: i.qty })),

@@ -292,6 +292,12 @@ describe('Release 1 (e2e)', () => {
       // the label can be printed for a confirmed cod order
       const card = (await http().get(`/api/staff/orders/${o.id}`).set(bearer(manager)).expect(200)).body;
       expect(card.actions.print_label).toBe(true);
+      const label = async () => {
+        const { ticket } = (await http().post(`/api/staff/orders/${o.id}/label/ticket`).set(bearer(manager)).expect(200)).body;
+        return (await http().post('/api/print/order-label').send({ ticket }).expect(200)).body.label;
+      };
+      // the courier must take the money: the label says how much, not «предоплачено»
+      expect(await label()).toMatchObject({ prepaid: false, collect_uzs: o.totals.total_uzs });
       await http().post(`/api/staff/orders/${o.id}/confirm-payment`).set(bearer(manager)).send({}).expect(200);
       expect(await stock()).toBe(afterConfirm);
       for (const status of ['picking', 'handed_to_delivery', 'in_transit']) {
@@ -303,6 +309,8 @@ describe('Release 1 (e2e)', () => {
       expect(row.payment_status).toBe('payment_success');
       expect(row.paid_at).not.toBeNull();
       expect(row.payments[0].status).toBe('payment_success');
+      expect(await label()).toMatchObject({ prepaid: true });
+      expect(await label()).not.toHaveProperty('collect_uzs');
     });
 
     it('D-53: cancelling a confirmed cod order cancels its payment (no money was taken)', async () => {

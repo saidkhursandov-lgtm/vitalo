@@ -187,6 +187,12 @@ describe('shipping label of a Mini App order, 75×120', () => {
     waybill: null,
   };
 
+  it('cash on delivery: the sum to take instead of «ПРЕДОПЛАЧЕНО»', () => {
+    const { container } = render(<OrderLabelSheet data={{ ...data, prepaid: false, collect_uzs: 215000 }} />);
+    expect((container.textContent ?? '').replace(/\s/g, ' ')).toContain('ВЗЯТЬ: 215 000 сум');
+    expect(container.textContent).not.toContain('ПРЕДОПЛАЧЕНО');
+  });
+
   it('everything asked for is on it: VITALO, number, date, «ПРЕДОПЛАЧЕНО», recipient, phone, address, items, QR with the number', () => {
     const { container } = render(<OrderLabelSheet data={data} />);
     const text = container.textContent ?? '';
