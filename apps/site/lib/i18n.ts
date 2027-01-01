@@ -1,4 +1,4 @@
-import type { Lang } from './types';
+import type { DaysRange, Lang, ShopInfo } from './types';
 
 /** Site texts, RU and UZ (Latin, o‘ g‘ with U+2018). Uzbek is 10–30% longer: buttons are laid out for it. */
 const ru = {
@@ -44,7 +44,8 @@ const ru = {
   'home.how3': 'Совместимость',
   'home.how3t': 'VITALO AI и специалист подскажут, что можно принимать вместе, а что лучше разнести.',
   'home.how4': 'Доставка по стране',
-  'home.how4t': 'Ташкент — от одного дня, регионы — 2–5 дней. Оплата Payme, наличными или переводом.',
+  'home.how4pay': 'Оплата Payme, наличными или переводом.',
+  'home.how4t': 'Ташкент — от одного дня, регионы — 5–10 рабочих дней. Оплата Payme, наличными или переводом.',
   'home.aiTitle': 'Не знаете, что выбрать?',
   'home.aiText': 'Расскажите VITALO AI о цели — усталость, сон, иммунитет, кожа. Он подберёт товары из каталога и проверит, сочетаются ли они.',
   'home.aiButton': 'Начать подбор',
@@ -217,7 +218,7 @@ const ru = {
   'checkout.retrySafe': 'Нажмите кнопку ещё раз — второй заказ не создастся.',
   'checkout.skipped': 'Товары, которых нет в наличии, в заказ не вошли.',
   'checkout.maxQty': 'Доступно только {n} шт.',
-  'checkout.days': 'Доставка: {min}–{max} дн.',
+  'checkout.days': 'Доставка: {min}–{max} раб. дн.',
   'checkout.promo': 'Промокод',
   'checkout.promoApply': 'Применить',
   'checkout.promoRemove': 'Убрать',
@@ -558,7 +559,8 @@ const uz: Record<Key, string> = {
   'home.how3': 'Moslik',
   'home.how3t': 'VITALO AI va mutaxassis nimani birga ichish mumkinligini, nimani ajratish kerakligini aytadi.',
   'home.how4': 'Butun mamlakat bo‘ylab',
-  'home.how4t': 'Toshkent — bir kundan, viloyatlar — 2–5 kun. Payme, naqd yoki o‘tkazma orqali to‘lov.',
+  'home.how4pay': 'Payme, naqd yoki o‘tkazma orqali to‘lov.',
+  'home.how4t': 'Toshkent — bir kundan, viloyatlar — 5–10 ish kuni. Payme, naqd yoki o‘tkazma orqali to‘lov.',
   'home.aiTitle': 'Nimani tanlashni bilmayapsizmi?',
   'home.aiText': 'VITALO AIga maqsadingizni ayting — charchoq, uyqu, immunitet, teri. U katalogdan mahsulot tanlaydi va ular mos kelishini tekshiradi.',
   'home.aiButton': 'Tanlashni boshlash',
@@ -731,7 +733,7 @@ const uz: Record<Key, string> = {
   'checkout.retrySafe': 'Tugmani yana bosing — ikkinchi buyurtma yaratilmaydi.',
   'checkout.skipped': 'Mavjud bo‘lmagan mahsulotlar buyurtmaga kirmadi.',
   'checkout.maxQty': 'Faqat {n} dona mavjud.',
-  'checkout.days': 'Yetkazib berish: {min}–{max} kun.',
+  'checkout.days': 'Yetkazib berish: {min}–{max} ish kuni',
   'checkout.promo': 'Promokod',
   'checkout.promoApply': 'Qo‘llash',
   'checkout.promoRemove': 'Olib tashlash',
@@ -1053,6 +1055,17 @@ const ruPlural = (n: number, one: string, few: string, many: string): string => 
 export function productsCount(lang: Lang, n: number): string {
   if (lang === 'uz') return `${n} ta mahsulot`;
   return `${n} ${ruPlural(n, 'товар', 'товара', 'товаров')}`;
+}
+
+/** «Ташкент — 1–3 рабочих дня, регионы — 5–10 рабочих дней.» from the admin's tariffs; null while they are not known. */
+export function deliveryTerms(shop: Pick<ShopInfo, 'delivery_terms'> | null, lang: Lang): string | null {
+  const { tashkent, regions } = shop?.delivery_terms ?? {};
+  if (!tashkent || !regions) return null;
+  const days = (r: DaysRange) => {
+    const range = r.min_days === r.max_days ? `${r.max_days}` : `${r.min_days}–${r.max_days}`;
+    return lang === 'uz' ? `${range} ish kuni` : `${range} ${ruPlural(r.max_days, 'рабочий день', 'рабочих дня', 'рабочих дней')}`;
+  };
+  return lang === 'uz' ? `Toshkent — ${days(tashkent)}, viloyatlar — ${days(regions)}.` : `Ташкент — ${days(tashkent)}, регионы — ${days(regions)}.`;
 }
 
 /** Course length on a tile (A-32): «на 30 дней», «на 41 день», «на 2 дня»; Uzbek «30 kunga». */

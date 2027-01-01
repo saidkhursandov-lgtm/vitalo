@@ -145,6 +145,7 @@ export class OrderLifecycleService {
         : 'Bank transfer confirmed';
     await this.addHistory(tx, order.id, order.status, 'paid', { type: 'staff', id: staffId }, historyReason);
     const units = await this.units.reserveOnPayment(tx, { id: order.id, order_number: order.order_number, status: 'paid' }, staffId);
+    await this.notifications.orderToShip(tx, order.id, ['warehouse']);
     await tx.audit_logs.create({
       data: {
         staff_user_id: staffId,
@@ -207,6 +208,7 @@ export class OrderLifecycleService {
     await this.crossBorder.onPaid(tx, order.id, now); // D-60: the promised window counted from the payment
     await this.notifications.orderStatusChanged(tx, order.id, 'paid', null);
     await this.units.reserveOnPayment(tx, { id: order.id, order_number: order.order_number, status: 'paid' }, null);
+    await this.notifications.orderToShip(tx, order.id, ['admin', 'manager', 'warehouse']);
     return 'paid';
   }
 

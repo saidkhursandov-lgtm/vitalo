@@ -1,4 +1,4 @@
-import type { BrandCard, BrandPage, CategoryTrees, Lang, Page, ProductCard, ProductListItem, ShopBanner, ShopBundle } from './types';
+import type { BrandCard, BrandPage, CategoryTrees, Lang, Page, ProductCard, ProductListItem, ShopBanner, ShopBundle, ShopInfo } from './types';
 
 /** On the server the site asks the API directly (127.0.0.1); the browser goes through /api. */
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:3000';
@@ -50,6 +50,8 @@ export function qs(params: Record<string, unknown>): string {
 }
 
 export const catalog = {
+  /** texts and delivery terms from the admin panel — the same numbers the Mini App shows */
+  texts: () => apiTry<ShopInfo>('/catalog/texts', 300),
   home: () => apiTry<{ popular: ProductListItem[]; fresh: ProductListItem[] }>('/catalog/home'),
   categories: () => apiGet<CategoryTrees>('/catalog/categories', 300),
   brands: () => apiTry<BrandCard[]>('/catalog/brands/showcase', 300),

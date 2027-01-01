@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { OrderStatus, Prisma, StaffRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CUSTOMER_STATUS_TEMPLATES, type CentreCategory, type Lang, type TemplateName, type TemplatePayload } from './notification-templates';
+import { CUSTOMER_STATUS_TEMPLATES, ruDays, type CentreCategory, type Lang, type TemplateName, type TemplatePayload } from './notification-templates';
 import { tashkentDateTime } from '../common/tashkent';
 import { SETTING_DEFAULTS, SETTING_KEYS, supportLink } from '../settings/settings.service';
 import { productTitle } from '../waitlist/waitlist';
@@ -193,6 +193,52 @@ export class NotificationsService {
       data: staff.map((s) => ({ staff_user_id: s.id, chat_id: s.telegram_user_id, kind: 'service', template, payload: { ...payload, lang: 'ru' } as Prisma.InputJsonObject })),
     });
     return staff.length;
+  }
+
+  /**
+   * Delivery, stage 1: a paid (or confirmed cash-on-delivery) order waits for packing. An online payment arrives with
+   * nobody at the screen, so admins, managers and the warehouse hear of it; after a manager's own confirmation only the
+   * warehouse does. Region, district and the lines only — no name, phone or address.
+   */
+  async orderToShip(db: Db, orderId: string, roles: StaffRole[]): Promise<void> {
+    const o = await db.orders.findUniqueOrThrow({
+      where: { id: orderId },
+      include: {
+        region: { select: { name_ru: true } },
+        city: { select: { name_ru: true } },
+        items: { select: { sku_snapshot: true, qty: true, source: true, arrived_at: true }, orderBy: { sku_snapshot: 'asc' } },
+        payments: { orderBy: { created_at: 'desc' }, take: 1, select: { method: { select: { code: true } } } },
+      },
+    });
+    await this.toStaffRoles(db, roles, 'staff.order_to_ship', {
+      order_number: o.order_number,
+      place: `${o.region.name_ru}, ${o.city.name_ru}`,
+      items: o.items.map((i) => `${i.sku_snapshot} × ${i.qty}`).join(', '),
+      payment: o.payments[0]?.method.code,
+      ...(o.items.some((i) => i.source === 'cross_border' && !i.arrived_at) && { cb_kind: 'foreign' as const }),
+      admin_path: `/orders/${o.id}`,
+    });
+  }
+
+  /** Delivery, stage 1: the daily «не отправлены» summary — at most one per employee and Tashkent day (dedup_key). Returns messages queued. */
+  async notShippedSummary(db: Db, day: string, orders: { order_number: string; place: string; days: number }[]): Promise<number> {
+    const staff = await db.staff_users.findMany({ where: { status: 'active', role: { in: ['admin', 'manager', 'warehouse'] } } });
+    const SHOWN = 15;
+    const lines = orders.slice(0, SHOWN).map((o) => `${o.order_number} — ${o.place}, ждёт ${o.days} ${ruDays(o.days)}`);
+    if (orders.length > SHOWN) lines.push(`…и ещё ${orders.length - SHOWN}`);
+    const payload: TemplatePayload = { order_number: '—', count: orders.length, items: lines.join('\n'), admin_path: '/orders', lang: 'ru' };
+    const res = await db.notifications.createMany({
+      data: staff.map((s) => ({
+        staff_user_id: s.id,
+        chat_id: s.telegram_user_id,
+        kind: 'service',
+        template: 'staff.orders_not_shipped',
+        payload: payload as unknown as Prisma.InputJsonObject,
+        dedup_key: `not-shipped:${day}:${s.id}`,
+      })),
+      skipDuplicates: true,
+    });
+    return res.count;
   }
 
   /** Same message to every active admin and manager. */
